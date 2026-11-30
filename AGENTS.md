@@ -16,7 +16,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 
 ## 2. Where the learner is
 
-**Completed: up to and including lesson 13.10.** Update this line whenever the learner finishes a lesson.
+**Completed: up to and including lesson 13.11.** Update this line whenever the learner finishes a lesson.
 
 | Lesson | Title |
 | --- | --- |
@@ -30,9 +30,10 @@ The agent writes code; the learner reads, predicts, checks and directs.
 | 13.8 | Text from a file |
 | 13.9 | Dates |
 | 13.10 | When it breaks: reading an error |
+| 13.11 | Tests first: the TDG loop |
 
 Coming next (NOT yet learned):
-13.11 Tests first: the TDG loop · 13.12 Judgment · 13.13 How today's tools realize it · Lab 13.
+13.12 Judgment · 13.13 How today's tools realize it · Lab 13.
 
 ## 3. The concept boundary (most important rule)
 
@@ -92,11 +93,30 @@ STOP and **teach the concept first** (see §4), then use it. Never slip a new fe
 - Lesson rule: read the error before asking for a fix, find the first line in your own code, follow the bad
   value back, and name the file, line and cause in one sentence. Never just say "fix it"
 
+### Learned in 13.11 (Tests first: the TDG loop)
+
+- **TDG order:** (1) the learner decides the cases and their answers, (2) the agent writes them as tests,
+  (3) the tests run and **fail**, (4) the agent writes the code, (5) the tests run again and pass
+- **The test is the specification.** It says what "correct" means before any code exists
+- **Fail for the right reason:** a new test should fail because the function is missing or wrong,
+  not because of a typo in the test itself
+- **Commit the failing tests first**, so the history shows the tests came before the code.
+  Later, `git diff <that-commit> -- test_mailroom.py` must be empty: no test was changed to make it pass
+- **The agent never changes a test to make it pass.** Only the learner may change a test
+- **Passing is evidence, not proof.** Green means "these cases work", not "every case works"
+- Choose cases like: each kind of value in the data, month end, year end, leap day, and one input that must fail
+- `pytest` (a dev dependency): `uv run pytest` finds every `def test_...() -> None:` in
+  `test_*.py` files and runs it. A test passes if none of its `assert`s fail. No `import pytest` needed yet.
+- One test per behavior, named for the behavior it checks (e.g. `test_a_join_after_the_run_date_does_not_count`).
+- Not yet used: fixtures, `pytest.raises`, parametrize, `capsys`. Teach first before using.
+- Lesson rule: decide the cases and their answers first, read each test, watch them fail for the right
+  reason, then let the agent write the code, and check the tests still match your commit before accepting it
+
 ### Not yet learned (teach first before using)
 
 Anything not listed above, including: `len()`,
 `elif`, f-strings, other string methods (`.strip()`, …), slicing, `isinstance()`, tuples, sets, `try`/`except`,
-the `csv` module, classes, `dataclass`, `pytest`, `input()`, `is None`, `range()`,
+the `csv` module, classes, `dataclass`, `input()`, `is None`, `range()`,
 `enumerate()`, list methods like `.append()`, `match`, async, external packages.
 
 When in doubt whether something was taught: **ask the learner**, don't assume.
@@ -129,12 +149,17 @@ Rules for the agent:
    `assert`, and run it.
 6. **When something breaks, show the full error before changing anything.** Paste the traceback
    exactly as printed, then wait. No fix until the learner has read it.
+7. **Tests first (TDG).** For any new behavior: the learner gives the cases and answers, the agent writes
+   the tests, runs them and shows them **failing**, commits them, and only then writes the code.
+   Never edit a test to make it pass.
 
 ## 5. Project conventions
 
 - Tooling: **uv**, Python **3.14** (see `.python-version`), **pyright in strict mode** (`pyproject.toml`).
 - Every variable that needs it and every function has type labels (parameters and return type).
-- Every function gets at least one hand-checkable `assert` of its promise.
+- Every function gets at least one hand-checkable `assert` of its promise, written as a **pytest test**
+  in `test_mailroom.py` (the old `checks.py` is gone; its checks are now tests). Behaviors that need the
+  command line (the front door's printed output) are still listed there as comments and checked by hand.
 - Money is stored as **whole cents in `int`** (e.g. $48.25 → `4825`). Convert to dollars only when printing.
 - Dates are stored as year-first text (`"2027-03-05"`) and turned into `date` values with `date.fromisoformat()` when the logic needs them.
 - **Never read today's date inside the logic. Pass the run date in.** Functions take the run date
@@ -147,12 +172,13 @@ Commands:
 
 ```bash
 uv run python main.py   # run
+uv run pytest           # tests: must all pass before any commit
 uv run pyright          # type check: must show 0 errors before any commit
 ```
 
 ## 6. Git workflow
 
 - Remote: the learner's own GitHub repo (check with `git remote -v`), branch `main`.
-- Before committing: run the file and `uv run pyright`; both must pass.
+- Before committing: run the file, `uv run pytest` and `uv run pyright`; all must pass.
 - Small commits with clear messages. Show `git status` / `git diff` to the learner before committing.
 - Ask before pushing.

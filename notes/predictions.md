@@ -41,3 +41,8 @@ Write every guess here BEFORE running any code. A guess made after the output is
 - Actual: `ValueError: Invalid isoformat string: 'joined'`, line 51 in count_joined_since (called from line 118).
 - One sentence: line 51 crashed because the header was renamed to `joined`, so line 50 (which skips the header only when it says "joined_on") didn't skip it, and the word 'joined' was read as a date.
 - Lesson: read the traceback bottom-up; ask "did this line make the bad value, or was it given it?"
+
+## Step 4 (13.11 Tests first)
+
+### Part 1: move checks into pytest
+- My prediction: pytest will find 6 tests, all 6 will pass, and 0 will fail (if the logic is right).
