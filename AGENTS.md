@@ -112,10 +112,18 @@ STOP and **teach the concept first** (see §4), then use it. Never slip a new fe
 - Lesson rule: decide the cases and their answers first, read each test, watch them fail for the right
   reason, then let the agent write the code, and check the tests still match your commit before accepting it
 
+### In use ahead of a lesson (the learner asked for it; no PRIMM cycle on it yet)
+
+- `len(text)` → `int`: how many characters are in the text (spaces and punctuation count)
+- `line.startswith("Subject:")` → `bool`: does the text begin with exactly these characters
+- `line.removeprefix("Subject:")` → `str`: the text with that beginning taken off (unchanged if it isn't there)
+- `text.strip()` → `str`: the text with spaces trimmed off both ends; only spaces becomes `""`
+- A `return` inside a loop stops the whole function right there; code after the loop runs only if no `return` fired
+
 ### Not yet learned (teach first before using)
 
-Anything not listed above, including: `len()`,
-`elif`, f-strings, other string methods (`.strip()`, …), slicing, `isinstance()`, tuples, sets, `try`/`except`,
+Anything not listed above, including:
+`elif`, f-strings, other string methods (`.lower()`, `.replace()`, …), slicing, `isinstance()`, tuples, sets, `try`/`except`,
 the `csv` module, classes, `dataclass`, `input()`, `is None`, `range()`,
 `enumerate()`, list methods like `.append()`, `match`, async, external packages.
 
@@ -152,6 +160,9 @@ Rules for the agent:
 7. **Tests first (TDG).** For any new behavior: the learner gives the cases and answers, the agent writes
    the tests, runs them and shows them **failing**, commits them, and only then writes the code.
    Never edit a test to make it pass.
+8. **The learner decides the test cases and their answers.** Never change an expected answer to
+   make a test pass. Change the code instead. If an answer looks wrong, stop and tell the learner
+   why; only the learner changes it.
 
 ## 5. Project conventions
 

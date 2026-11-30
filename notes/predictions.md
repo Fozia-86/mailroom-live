@@ -46,3 +46,35 @@ Write every guess here BEFORE running any code. A guess made after the output is
 
 ### Part 1: move checks into pytest
 - My prediction: pytest will find 6 tests, all 6 will pass, and 0 will fail (if the logic is right).
+
+## Step 5: check_subject (tests first)
+
+My 6 subject cases and answers (check_subject returns a list of problems, [] when fine):
+- "The Steep Club opens Monday": no problems
+- "Your Steep Club box ships on Monday with new teas." (50 characters): no problems
+- "Your Steep Club box ships on Monday with fresh teas" (51 characters): one problem, too long
+- an empty subject: one problem, empty
+- a subject of only spaces: one problem, empty
+- no Subject line at all: one problem, missing
+
+## PRIMM: len, startswith, removeprefix, strip
+
+My predictions (before running):
+1. 3
+2. 3
+3. True
+4. False
+5. "Tea time" (no spaces left at start or end)
+6. "Hello" (unchanged, nothing to remove)
+7. "Tea time" (nothing left at start or end, only "Tea time")
+8. True
+
+Real output: 3, 4, True, False, "   Tea time  ", Hello, Tea time, True (6 out of 8 right)
+
+My "why" for the 2 misses:
+- Line 2: I didn't count the exclamation mark. "a b!" is a, space, b, ! = 4 characters.
+- Line 5: .removeprefix only cut off "Subject:"; the spaces stayed. In line 7, .strip removes the blank spaces.
+
+Modify: print(len("  Tea time  ".strip()))
+- My prediction: Tea time
+- Real output: 8. Why: .strip() gives "Tea time", then len() counts it: 7 letters + 1 space = 8 (a number, not text).
