@@ -106,6 +106,17 @@ def test_no_subject_line_is_missing() -> None:
     assert check_subject(issue) == ["missing"], "an issue with no Subject line is missing its subject"
 
 
+# Step 5 Modify: two more learner-decided cases
+def test_a_lowercase_subject_label_has_no_problems() -> None:
+    issue: str = "subject: Tea time\nPreview: Your monthly tea box.\n"
+    assert check_subject(issue) == [], "a lowercase 'subject:' label should have no problems"
+
+
+def test_a_short_subject_with_extra_spaces_has_no_problems() -> None:
+    issue: str = "Subject: Tea time \nPreview: Your monthly tea box.\n"
+    assert check_subject(issue) == [], "extra spaces around a short subject should have no problems"
+
+
 # Behaviors still checked by hand (they need the command line, not a function):
 #
 # Behavior 4: `uv run mailroom.py subscribers` reads data/subscribers.csv and prints exactly:

@@ -78,3 +78,10 @@ My "why" for the 2 misses:
 Modify: print(len("  Tea time  ".strip()))
 - My prediction: Tea time
 - Real output: 8. Why: .strip() gives "Tea time", then len() counts it: 7 letters + 1 space = 8 (a number, not text).
+
+## Step 5 (Modify)
+
+1. "subject: Tea time" (lowercase s): I expect no problems, and I think the current code will fail this case.
+2. "Subject: Tea time " (extra spaces around a short subject): I expect no problems.
+- Result: 18 passed, 1 failed. The lowercase case gave ["missing"].
+- My reading: line 88 skips it because .startswith("Subject:") only checks capital S, not small s (it gives False).
