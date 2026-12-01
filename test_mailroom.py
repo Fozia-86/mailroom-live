@@ -4,7 +4,7 @@
 # A test passes if none of its asserts fail.
 
 from mailroom import read_subscribers, count_emails, count_group, count_consent
-from mailroom import count_joined_since, next_send, count_joined_between, check_subject
+from mailroom import count_joined_since, next_send, count_joined_between, check_subject, check_issue
 
 
 # Behavior 1
@@ -123,6 +123,66 @@ def test_an_all_capitals_subject_label_has_no_problems() -> None:
     assert check_subject(issue) == [], "an all-capitals 'SUBJECT:' label should have no problems"
 
 
+# Behavior 14: check_issue(issue_text) checks every rule in docs/email-rules.md and gives back
+# all the problems, in the order the rules are written; [] means the issue is fine.
+# The learner decided these cases and their answers. Never change an answer to make a test pass.
+
+# The good pieces of an issue. Each test swaps in one broken piece to see one problem.
+SUBJECT: str = "Subject: The Steep Club opens Monday"
+PREVIEW: str = "Preview: Your monthly tea box, chosen by our blenders."
+GREETING: str = "Hi {{first_name}},"
+ONE_LINK: str = "[Join The Steep Club](https://kettlebird.example/steep-club)"
+SIGN_OFF: str = "Steep well,\nThe Kettlebird Tea team"
+FOOTER: str = (
+    "You're getting this because you joined the Kettlebird Tea waitlist.\n"
+    + "Kettlebird Tea, {{company_address}} · Unsubscribe: {{unsubscribe_url}}"
+)
+
+
+def make_issue(preview: str, greeting: str, links: str, footer: str) -> str:
+    """Promise: put the pieces together into one issue, a blank line between each part."""
+    return SUBJECT + "\n" + preview + "\n\n" + greeting + "\n\n" + links + "\n\n" + SIGN_OFF + "\n\n" + footer + "\n"
+
+
+def test_issue_01_has_no_problems() -> None:
+    issue: str = read_subscribers("issues/issue-01.md")  # read_subscribers reads any file as text
+    assert check_issue(issue) == [], "issue-01.md follows every rule"
+
+
+def test_a_90_character_preview_has_no_problems() -> None:
+    preview: str = "Preview: Your monthly tea box, chosen by our blenders. Founding members get the first box for free."
+    assert check_issue(make_issue(preview, GREETING, ONE_LINK, FOOTER)) == [], "90 characters is allowed"
+
+
+def test_a_91_character_preview_is_too_long() -> None:
+    preview: str = "Preview: Your monthly tea box, chosen by our blenders. Founding members get the first box for free!!"
+    assert check_issue(make_issue(preview, GREETING, ONE_LINK, FOOTER)) == ["preview too long"], "91 is one too many"
+
+
+def test_no_first_name_is_a_missing_greeting() -> None:
+    issue: str = make_issue(PREVIEW, "Hi there,", ONE_LINK, FOOTER)
+    assert check_issue(issue) == ["missing greeting"], "the greeting must use {{first_name}}"
+
+
+def test_two_links_are_too_many() -> None:
+    links: str = ONE_LINK + " or [see the teas](https://kettlebird.example/teas)"  # two links on one line
+    assert check_issue(make_issue(PREVIEW, GREETING, links, FOOTER)) == ["too many links"], "exactly one link"
+
+
+def test_no_link_at_all_is_no_link() -> None:
+    issue: str = make_issue(PREVIEW, GREETING, "Visit our shop soon.", FOOTER)
+    assert check_issue(issue) == ["no link"], "exactly one link: zero is not enough"
+
+
+def test_no_footer_is_a_missing_footer() -> None:
+    assert check_issue(make_issue(PREVIEW, GREETING, ONE_LINK, "")) == ["missing footer"], "the footer is required"
+
+
+def test_no_greeting_and_no_link_are_two_problems() -> None:
+    issue: str = make_issue(PREVIEW, "Hello,", "Visit our shop soon.", FOOTER)
+    assert check_issue(issue) == ["missing greeting", "no link"], "both problems, in rule order"
+
+
 # Behaviors still checked by hand (they need the command line, not a function):
 #
 # Behavior 4: `uv run mailroom.py subscribers` reads data/subscribers.csv and prints exactly:
@@ -149,3 +209,9 @@ def test_an_all_capitals_subject_label_has_no_problems() -> None:
 #
 # Leaving out --run-date uses today's date. Today's date is read only in the
 # front door of mailroom.py, never inside the logic.
+#
+# Behavior 15: `uv run mailroom.py check issues/issue-01.md` prints exactly `OK`,
+# and `echo $?` right after it prints `0`.
+#
+# Behavior 16: `uv run mailroom.py check <a broken issue file>` prints each problem on its
+# own line (the same words check_issue gives back, in the same order), and `echo $?` prints `1`.

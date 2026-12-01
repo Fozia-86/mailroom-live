@@ -100,3 +100,13 @@ My predictions (before running):
 Line 88 change: if line.lower().startswith("subject:"):
 - My prediction: all three (Subject:, subject:, SUBJECT:) pass because .lower() turns all of them into "subject:". The or part can be removed.
 - Real result: 20 passed. Right on both.
+
+## Step 6: check the other 4 rules + the check command (tests first)
+
+My cases and answers (before any code):
+- Preview: 90 characters or fewer passes; more than 90 characters fails.
+- Greeting: containing {{first_name}} passes; missing it fails.
+- One link: 1 link passes; 0 links or 2+ links fails.
+- Footer: having the required footer passes; missing it fails.
+- Multiple problems: an issue with two problems at once (missing greeting and missing link) reports both, not just the first.
+- `uv run mailroom.py check <issue file>` prints OK and exits 0 when all rules pass; otherwise one line per problem and exits 1.
