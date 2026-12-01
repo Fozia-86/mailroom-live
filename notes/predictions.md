@@ -110,3 +110,21 @@ My cases and answers (before any code):
 - Footer: having the required footer passes; missing it fails.
 - Multiple problems: an issue with two problems at once (missing greeting and missing link) reports both, not just the first.
 - `uv run mailroom.py check <issue file>` prints OK and exits 0 when all rules pass; otherwise one line per problem and exits 1.
+
+## PRIMM: in, count, list +, sys.exit
+
+My predictions (before running):
+1. True
+2. False
+3. 2
+4. 0
+5. ["no link", "missing footer"]
+6. ["missing greeting"]
+7. No
+8. 1
+- Real output: True, False, 2, 0, ['no link', 'missing footer'], ['missing greeting'], "done!" did not print, echo $? showed 1. 8 out of 8 right (Python prints lists with ' quotes, same meaning).
+
+## Step 6 extras: 3 more cases
+- Empty preview ("Preview:" with nothing after it): one problem, preview empty
+- Missing preview (no Preview line at all): one problem, preview missing
+- Only one footer line (the "You're getting this because" line, no Unsubscribe line): one problem, missing footer

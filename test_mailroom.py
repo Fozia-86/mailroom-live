@@ -183,6 +183,20 @@ def test_no_greeting_and_no_link_are_two_problems() -> None:
     assert check_issue(issue) == ["missing greeting", "no link"], "both problems, in rule order"
 
 
+# Step 6 extras: three more learner-chosen cases
+def test_an_empty_preview_is_empty() -> None:
+    assert check_issue(make_issue("Preview:", GREETING, ONE_LINK, FOOTER)) == ["preview empty"], "nothing after Preview:"
+
+
+def test_no_preview_line_is_missing() -> None:
+    assert check_issue(make_issue("", GREETING, ONE_LINK, FOOTER)) == ["preview missing"], "no line starts Preview:"
+
+
+def test_only_one_footer_line_is_a_missing_footer() -> None:
+    footer: str = "You're getting this because you joined the Kettlebird Tea waitlist."
+    assert check_issue(make_issue(PREVIEW, GREETING, ONE_LINK, footer)) == ["missing footer"], "both lines needed"
+
+
 # Behaviors still checked by hand (they need the command line, not a function):
 #
 # Behavior 4: `uv run mailroom.py subscribers` reads data/subscribers.csv and prints exactly:

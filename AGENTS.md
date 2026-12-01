@@ -124,7 +124,7 @@ STOP and **teach the concept first** (see §4), then use it. Never slip a new fe
 - `text.count("piece")` → `int`: how many times the piece appears in the text
 - `+` on lists joins them into one longer list, order kept: `["a"] + ["b"]` is `["a", "b"]`; `[]` counts as "no"
 - `sys.exit(1)` stops the program and tells the terminal "failed"; `sys.exit(0)` means "passed"; `echo $?` shows it
-  (these four have no PRIMM cycle yet: Step 6)
+  (A PRIMM cycle on these four was done in Step 6: 8 out of 8 right.)
 
 ### Taught with a PRIMM cycle (Step 5 Modify)
 
