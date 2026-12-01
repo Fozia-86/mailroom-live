@@ -85,3 +85,18 @@ Modify: print(len("  Tea time  ".strip()))
 2. "Subject: Tea time " (extra spaces around a short subject): I expect no problems.
 - Result: 18 passed, 1 failed. The lowercase case gave ["missing"].
 - My reading: line 88 skips it because .startswith("Subject:") only checks capital S, not small s (it gives False).
+
+- My decision: "SUBJECT:" (all capitals) should be allowed, not strict. Fix it with .lower().
+
+## PRIMM: .lower()
+
+My predictions (before running):
+1. subject: tea
+2. True
+3. True
+4. tea 50!
+- Real output: subject: tea, True, True, tea 50! (4 out of 4 right)
+
+Line 88 change: if line.lower().startswith("subject:"):
+- My prediction: all three (Subject:, subject:, SUBJECT:) pass because .lower() turns all of them into "subject:". The or part can be removed.
+- Real result: 20 passed. Right on both.

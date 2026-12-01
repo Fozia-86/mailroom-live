@@ -119,11 +119,17 @@ STOP and **teach the concept first** (see §4), then use it. Never slip a new fe
 - `line.removeprefix("Subject:")` → `str`: the text with that beginning taken off (unchanged if it isn't there)
 - `text.strip()` → `str`: the text with spaces trimmed off both ends; only spaces becomes `""`
 - A `return` inside a loop stops the whole function right there; code after the loop runs only if no `return` fired
+- (A PRIMM cycle on `len`, `startswith`, `removeprefix` and `strip` was done in Step 5.)
+
+### Taught with a PRIMM cycle (Step 5 Modify)
+
+- `text.lower()` → `str`: a copy with every capital letter made small; spaces, `:`, digits and `!` stay the same
+  (e.g. `"SUBJECT: Tea".lower()` → `"subject: tea"`)
 
 ### Not yet learned (teach first before using)
 
 Anything not listed above, including:
-`elif`, f-strings, other string methods (`.lower()`, `.replace()`, …), slicing, `isinstance()`, tuples, sets, `try`/`except`,
+`elif`, f-strings, other string methods (`.upper()`, `.replace()`, …), slicing, `isinstance()`, tuples, sets, `try`/`except`,
 the `csv` module, classes, `dataclass`, `input()`, `is None`, `range()`,
 `enumerate()`, list methods like `.append()`, `match`, async, external packages.
 

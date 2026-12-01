@@ -117,6 +117,12 @@ def test_a_short_subject_with_extra_spaces_has_no_problems() -> None:
     assert check_subject(issue) == [], "extra spaces around a short subject should have no problems"
 
 
+# Step 5 Modify 2: learner's decision: an all-capitals "SUBJECT:" label is allowed
+def test_an_all_capitals_subject_label_has_no_problems() -> None:
+    issue: str = "SUBJECT: Tea time\nPreview: Your monthly tea box.\n"
+    assert check_subject(issue) == [], "an all-capitals 'SUBJECT:' label should have no problems"
+
+
 # Behaviors still checked by hand (they need the command line, not a function):
 #
 # Behavior 4: `uv run mailroom.py subscribers` reads data/subscribers.csv and prints exactly:
