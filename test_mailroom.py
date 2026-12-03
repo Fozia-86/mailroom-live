@@ -5,7 +5,7 @@
 
 from mailroom import read_subscribers, count_emails, count_group, count_consent
 from mailroom import count_joined_since, next_send, count_joined_between, check_subject, check_issue
-from mailroom import check_preview
+from mailroom import check_preview, check_link
 
 
 # Behavior 1
@@ -219,6 +219,27 @@ def test_an_all_capitals_preview_label_has_no_problems() -> None:
 def test_a_mixed_case_preview_label_has_no_problems() -> None:
     issue: str = "Subject: Tea time\npReViEw: Your monthly tea box.\n"
     assert check_preview(issue) == [], "a mixed-case 'pReViEw:' label should have no problems"
+
+
+# Bug fix: check_link should count plain URLs, not only Markdown links
+def test_a_plain_https_url_counts_as_one_link() -> None:
+    issue: str = "Check out https://kettlebird.example/steep-club for details.\n"
+    assert check_link(issue) == [], "a plain https:// URL is one link, so no problem"
+
+
+def test_a_plain_http_url_counts_as_one_link() -> None:
+    issue: str = "Check out http://kettlebird.example/steep-club for details.\n"
+    assert check_link(issue) == [], "a plain http:// URL is one link, so no problem"
+
+
+def test_a_markdown_link_plus_a_plain_url_is_too_many() -> None:
+    issue: str = "[Join](https://kettlebird.example/steep-club) or visit https://kettlebird.example/blog\n"
+    assert check_link(issue) == ["too many links"], "a Markdown link plus a plain URL is two links"
+
+
+def test_two_plain_urls_is_too_many() -> None:
+    issue: str = "Visit https://kettlebird.example/steep-club and https://kettlebird.example/blog\n"
+    assert check_link(issue) == ["too many links"], "two plain URLs is two links"
 
 
 # Behaviors still checked by hand (they need the command line, not a function):
