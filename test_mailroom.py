@@ -5,6 +5,7 @@
 
 from mailroom import read_subscribers, count_emails, count_group, count_consent
 from mailroom import count_joined_since, next_send, count_joined_between, check_subject, check_issue
+from mailroom import check_preview
 
 
 # Behavior 1
@@ -202,6 +203,22 @@ def test_a_too_long_subject_shows_line_1() -> None:
     long_subject: str = "Subject: Your Steep Club box ships on Monday with fresh teas"  # 51 characters after "Subject:"
     issue: str = long_subject + "\n" + PREVIEW + "\n\n" + GREETING + "\n\n" + ONE_LINK + "\n\n" + SIGN_OFF + "\n\n" + FOOTER + "\n"
     assert check_issue(issue) == ["line 1: subject too long"], "the Subject line is line 1"
+
+
+# Bug fix: preview label should be case-insensitive, like subject
+def test_a_lowercase_preview_label_has_no_problems() -> None:
+    issue: str = "Subject: Tea time\npreview: Your monthly tea box.\n"
+    assert check_preview(issue) == [], "a lowercase 'preview:' label should have no problems"
+
+
+def test_an_all_capitals_preview_label_has_no_problems() -> None:
+    issue: str = "Subject: Tea time\nPREVIEW: Your monthly tea box.\n"
+    assert check_preview(issue) == [], "an all-capitals 'PREVIEW:' label should have no problems"
+
+
+def test_a_mixed_case_preview_label_has_no_problems() -> None:
+    issue: str = "Subject: Tea time\npReViEw: Your monthly tea box.\n"
+    assert check_preview(issue) == [], "a mixed-case 'pReViEw:' label should have no problems"
 
 
 # Behaviors still checked by hand (they need the command line, not a function):
