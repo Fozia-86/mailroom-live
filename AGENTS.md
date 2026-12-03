@@ -130,6 +130,8 @@ STOP and **teach the concept first** (see §4), then use it. Never slip a new fe
 
 - `text.lower()` → `str`: a copy with every capital letter made small; spaces, `:`, digits and `!` stay the same
   (e.g. `"SUBJECT: Tea".lower()` → `"subject: tea"`)
+- `str(n)` → `str`: writes a number as text so `+` can join it to other text: `"line " + str(2)` → `"line 2"`;
+  without it, `"line " + 2` raises `TypeError` (PRIMM cycle in Step 6 Modify: 5 out of 5 right)
 
 ### Not yet learned (teach first before using)
 

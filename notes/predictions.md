@@ -128,3 +128,27 @@ My predictions (before running):
 - Empty preview ("Preview:" with nothing after it): one problem, preview empty
 - Missing preview (no Preview line at all): one problem, preview missing
 - Only one footer line (the "You're getting this because" line, no Unsubscribe line): one problem, missing footer
+
+## Step 6 Modify: line numbers in the check command
+
+My decisions:
+1. Format: `line 2: preview too long`
+2. Problems about something missing (subject missing, preview missing, missing greeting, no link, missing footer): no number at all, just the words.
+   Problems on a real line: subject too long/empty and preview too long/empty use that line; too many links uses the line of the second link.
+3. Counting starts at line 1 (like an editor).
+
+## PRIMM: str()
+
+My predictions (before running):
+1. line 2: preview too long
+2. 22
+3. 4
+4. 3
+5. TypeError: can only concatenate str (not "int") to str
+- Real output: line 2: preview too long, 22, 4, 3, then TypeError: can only concatenate str (not "int") to str. 5 out of 5 right.
+
+Line numbers in the 4 existing tests (make_issue puts Subject on line 1, Preview on line 2, links on line 6):
+- 91-character preview: ["line 2: preview too long"]
+- empty preview: ["line 2: preview empty"]
+- two links on one line: ["line 6: too many links"]
+- missing ones stay the same, no number: "preview missing", "missing greeting", "no link", "missing footer"

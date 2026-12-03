@@ -156,7 +156,7 @@ def test_a_90_character_preview_has_no_problems() -> None:
 
 def test_a_91_character_preview_is_too_long() -> None:
     preview: str = "Preview: Your monthly tea box, chosen by our blenders. Founding members get the first box for free!!"
-    assert check_issue(make_issue(preview, GREETING, ONE_LINK, FOOTER)) == ["preview too long"], "91 is one too many"
+    assert check_issue(make_issue(preview, GREETING, ONE_LINK, FOOTER)) == ["line 2: preview too long"], "91 is one too many"
 
 
 def test_no_first_name_is_a_missing_greeting() -> None:
@@ -166,7 +166,7 @@ def test_no_first_name_is_a_missing_greeting() -> None:
 
 def test_two_links_are_too_many() -> None:
     links: str = ONE_LINK + " or [see the teas](https://kettlebird.example/teas)"  # two links on one line
-    assert check_issue(make_issue(PREVIEW, GREETING, links, FOOTER)) == ["too many links"], "exactly one link"
+    assert check_issue(make_issue(PREVIEW, GREETING, links, FOOTER)) == ["line 6: too many links"], "exactly one link"
 
 
 def test_no_link_at_all_is_no_link() -> None:
@@ -185,7 +185,7 @@ def test_no_greeting_and_no_link_are_two_problems() -> None:
 
 # Step 6 extras: three more learner-chosen cases
 def test_an_empty_preview_is_empty() -> None:
-    assert check_issue(make_issue("Preview:", GREETING, ONE_LINK, FOOTER)) == ["preview empty"], "nothing after Preview:"
+    assert check_issue(make_issue("Preview:", GREETING, ONE_LINK, FOOTER)) == ["line 2: preview empty"], "nothing after Preview:"
 
 
 def test_no_preview_line_is_missing() -> None:
@@ -195,6 +195,13 @@ def test_no_preview_line_is_missing() -> None:
 def test_only_one_footer_line_is_a_missing_footer() -> None:
     footer: str = "You're getting this because you joined the Kettlebird Tea waitlist."
     assert check_issue(make_issue(PREVIEW, GREETING, ONE_LINK, footer)) == ["missing footer"], "both lines needed"
+
+
+# Step 6 Modify: problems on a real line show its number (counting from 1); missing things have no number
+def test_a_too_long_subject_shows_line_1() -> None:
+    long_subject: str = "Subject: Your Steep Club box ships on Monday with fresh teas"  # 51 characters after "Subject:"
+    issue: str = long_subject + "\n" + PREVIEW + "\n\n" + GREETING + "\n\n" + ONE_LINK + "\n\n" + SIGN_OFF + "\n\n" + FOOTER + "\n"
+    assert check_issue(issue) == ["line 1: subject too long"], "the Subject line is line 1"
 
 
 # Behaviors still checked by hand (they need the command line, not a function):
