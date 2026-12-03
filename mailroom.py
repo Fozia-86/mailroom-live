@@ -117,7 +117,7 @@ def check_greeting(issue_text: str) -> list[str]:
 
 def check_link(issue_text: str) -> list[str]:
     """Promise: give back the problem with the links; [] means there is exactly one link."""
-    links: int = issue_text.count("](http")  # every [text](http://...) or [text](https://...) has "](http" once
+    links: int = issue_text.count("https://") + issue_text.count("http://")  # every URL starts with one of these
     if links == 0:
         return ["no link"]
     if links > 1:
@@ -155,7 +155,7 @@ def second_link_line_number(issue_text: str) -> int:
     links: int = 0
     for line in issue_text.splitlines():
         number += 1
-        links += line.count("](http")  # the links seen so far, this line included
+        links += line.count("https://") + line.count("http://")  # the links seen so far, this line included
         if links > 1:
             return number
     return 0
