@@ -98,8 +98,8 @@ def check_subject(issue_text: str) -> list[str]:
 def check_preview(issue_text: str) -> list[str]:
     """Promise: give back the problems with the Preview line; [] means the preview is fine."""
     for line in issue_text.splitlines():
-        if line.startswith("Preview:"):  # the line that begins with "Preview:"
-            preview: str = line.removeprefix("Preview:").strip()  # the words after it, outer spaces removed
+        if line.lower().startswith("preview:"):  # Preview:, preview:, PREVIEW: all become "preview:"
+            preview: str = line.lower().removeprefix("preview:").strip()  # the words after it, outer spaces removed
             if not preview:  # "" counts as "no": nothing left, or only spaces
                 return ["empty"]
             if len(preview) > 90:  # the rule: 90 characters or fewer
