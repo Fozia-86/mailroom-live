@@ -16,7 +16,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 
 ## 2. Where the learner is
 
-**Completed: up to and including lesson 13.11.** Update this line whenever the learner finishes a lesson.
+**Completed: up to and including lesson 13.12.** Update this line whenever the learner finishes a lesson.
 
 | Lesson | Title |
 | --- | --- |
@@ -31,9 +31,10 @@ The agent writes code; the learner reads, predicts, checks and directs.
 | 13.9 | Dates |
 | 13.10 | When it breaks: reading an error |
 | 13.11 | Tests first: the TDG loop |
+| 13.12 | Judgment |
 
 Coming next (NOT yet learned):
-13.12 Judgment · 13.13 How today's tools realize it · Lab 13.
+13.13 How today's tools realize it · Lab 13.
 
 ## 3. The concept boundary (most important rule)
 
@@ -112,6 +113,28 @@ STOP and **teach the concept first** (see §4), then use it. Never slip a new fe
 - Lesson rule: decide the cases and their answers first, read each test, watch them fail for the right
   reason, then let the agent write the code, and check the tests still match your commit before accepting it
 
+### Learned in 13.12 (Judgment)
+
+No new Python features. This lesson is about **how much checking a piece of code needs**.
+
+- **Match the check to the cost of a mistake** and how often the code runs. Cheap, run-once code gets a
+  quick look; code that moves money or runs again and again on rows nobody checks gets close reading
+- **The five kinds of rule lines:** text-to-number conversion, decisions (`if`), lookups (`d["key"]`), sorts,
+  and date math. Write each one as a plain sentence in the notes and compare it with the business rule.
+  If they disagree, the line is a bug, whatever the test says (e.g. `>= 500000` vs. "over $5,000.00")
+- **Check depth:** private data → give the agent only column names, types and a few fake rows;
+  money, passwords, API keys, personal data → read line by line and get an expert review
+  ("If you cannot verify it, do not release it"); code too long to read → more tests, and read at least the rule lines
+- **Test on made-up rows**, not real private data. Real data only goes to the finished, tested code
+- **Red-team your tests:** try inputs that should fail: an empty file, a zero amount, a missing column,
+  text where a number belongs, an empty cell as an amount (Python: `int("")` raises `ValueError`)
+- **Turn a vague goal into tests:** split it into small pieces, each with a testable rule. If you cannot
+  state the rule, ask the person who set the goal. "If you cannot write a test for a piece, it is not specified yet."
+- **Before every commit, read the diff:** did any test change? was a package added, and is it real?
+  can you say in one sentence what the main function does?
+- Lesson rule (the operating rule): match your check to what a mistake would cost; read the rule lines of code
+  that runs again on rows nobody checked; test the failures too; turn every vague goal into testable pieces before any code
+
 ### In use ahead of a lesson (the learner asked for it; no PRIMM cycle on it yet)
 
 - `len(text)` → `int`: how many characters are in the text (spaces and punctuation count)
@@ -176,6 +199,11 @@ Rules for the agent:
 8. **The learner decides the test cases and their answers.** Never change an expected answer to
    make a test pass. Change the code instead. If an answer looks wrong, stop and tell the learner
    why; only the learner changes it.
+9. **Judgment (13.12).** For every new rule line (conversion, decision, lookup, sort, date math), ask the
+   learner to say the rule in one sentence and compare it with the line before accepting it. Help the
+   learner red-team: suggest inputs that should fail, but the learner decides the cases and answers.
+   Use made-up rows only. Before every commit, show the diff and check: no test changed, no new package,
+   and the learner can say what the main function does in one sentence.
 
 ## 5. Project conventions
 
