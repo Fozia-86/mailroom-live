@@ -204,6 +204,9 @@ Rules for the agent:
    learner red-team: suggest inputs that should fail, but the learner decides the cases and answers.
    Use made-up rows only. Before every commit, show the diff and check: no test changed, no new package,
    and the learner can say what the main function does in one sentence.
+10. **Follow the tutor/lab repository.** Always follow the tutor/lab repository's structure and instructions.
+    If anything differs, or needs to be changed or added, tell the learner first and wait for her permission.
+    Never add or change anything on your own.
 
 ## 5. Project conventions
 
@@ -212,6 +215,8 @@ Rules for the agent:
 - Every function gets at least one hand-checkable `assert` of its promise, written as a **pytest test**
   in `test_mailroom.py` (the old `checks.py` is gone; its checks are now tests). Behaviors that need the
   command line (the front door's printed output) are still listed there as comments and checked by hand.
+- Subject and preview length count what Python's `len()` counts (code points), not what the eye sees:
+  `"👍🏽 Thanks for joining"` is 21 by `len()`, although it looks like 20 characters.
 - Money is stored as **whole cents in `int`** (e.g. $48.25 → `4825`). Convert to dollars only when printing.
 - Dates are stored as year-first text (`"2027-03-05"`) and turned into `date` values with `date.fromisoformat()` when the logic needs them.
 - **Never read today's date inside the logic. Pass the run date in.** Functions take the run date

@@ -152,3 +152,9 @@ Line numbers in the 4 existing tests (make_issue puts Subject on line 1, Preview
 - empty preview: ["line 2: preview empty"]
 - two links on one line: ["line 6: too many links"]
 - missing ones stay the same, no number: "preview missing", "missing greeting", "no link", "missing footer"
+
+## Step 7: how long is an emoji subject?
+
+My prediction for "👍🏽 Thanks for joining" (before running):
+- Visual characters: 22
+- Python's len(): 22

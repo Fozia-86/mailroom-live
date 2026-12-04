@@ -124,6 +124,22 @@ def test_an_all_capitals_subject_label_has_no_problems() -> None:
     assert check_subject(issue) == [], "an all-capitals 'SUBJECT:' label should have no problems"
 
 
+# Step 7: learner's rule: subject length counts what Python's len() counts, not what the eye sees.
+# 👍🏽 is two pieces for len(): 👍 and the skin-tone mark 🏽.
+def test_an_emoji_subject_is_21_by_len_and_has_no_problems() -> None:
+    subject: str = "👍🏽 Thanks for joining"  # looks like 20 characters
+    assert len(subject) == 21, "len() counts 👍🏽 as 2, so the subject is 21"
+    issue: str = "Subject: " + subject + "\nPreview: Your monthly tea box.\n"
+    assert check_subject(issue) == [], "21 characters is well under 50"
+
+
+def test_an_emoji_subject_over_50_by_len_is_too_long_even_if_it_looks_shorter() -> None:
+    subject: str = "👍🏽👍🏽 Thanks for joining the Steep Club, tea lovers!"  # looks like 49 characters
+    assert len(subject) == 51, "len() counts each 👍🏽 as 2, so the subject is 51"
+    issue: str = "Subject: " + subject + "\nPreview: Your monthly tea box.\n"
+    assert check_subject(issue) == ["too long"], "51 by len() is over 50, even though it looks like 49"
+
+
 # Behavior 14: check_issue(issue_text) checks every rule in docs/email-rules.md and gives back
 # all the problems, in the order the rules are written; [] means the issue is fine.
 # The learner decided these cases and their answers. Never change an answer to make a test pass.
