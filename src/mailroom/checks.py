@@ -49,9 +49,9 @@ def check_footer(issue_text: str) -> list[str]:
     has_because: bool = False
     has_unsubscribe: bool = False
     for line in issue_text.splitlines():
-        if line.startswith("You're getting this because"):
+        if line.lower().startswith("you're getting this because"):  # any capitals, like Subject and Preview
             has_because = True
-        if "Unsubscribe: {{unsubscribe_url}}" in line:  # anywhere in the line, not only at the start
+        if "unsubscribe: {{unsubscribe_url}}" in line.lower():  # anywhere in the line, any capitals
             has_unsubscribe = True
     if has_because and has_unsubscribe:
         return []
