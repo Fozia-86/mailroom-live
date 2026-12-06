@@ -5,7 +5,7 @@
 
 from mailroom.subscribers import read_subscribers, count_emails, count_group, count_consent
 from mailroom.subscribers import count_joined_since, next_send, count_joined_between
-from mailroom.checks import check_subject, check_preview, check_link
+from mailroom.checks import check_subject, check_preview, check_link, check_footer
 from mailroom.issue import check_issue
 
 
@@ -248,6 +248,17 @@ def test_a_markdown_link_plus_a_plain_url_is_too_many() -> None:
 def test_two_plain_urls_is_too_many() -> None:
     issue: str = "Visit https://kettlebird.example/steep-club and https://kettlebird.example/blog\n"
     assert check_link(issue) == ["too many links"], "two plain URLs is two links"
+
+
+# Learner's decision (hidden choice #11): the footer is case-insensitive, like Subject and Preview
+def test_a_lowercase_footer_line_has_no_problems() -> None:
+    footer: str = "you're getting this because you joined the Kettlebird Tea waitlist.\nUnsubscribe: {{unsubscribe_url}}\n"
+    assert check_footer(footer) == [], "a lowercase 'you're getting this because' line is a valid footer line"
+
+
+def test_a_lowercase_unsubscribe_line_has_no_problems() -> None:
+    footer: str = "You're getting this because you joined the Kettlebird Tea waitlist.\nunsubscribe: {{unsubscribe_url}}\n"
+    assert check_footer(footer) == [], "a lowercase 'unsubscribe:' line is a valid footer line"
 
 
 # Behaviors still checked by hand (they need the command line, not a function):
