@@ -1,11 +1,12 @@
-# test_mailroom.py: tests for the tools in mailroom.py
+# test_mailroom.py: tests for the tools in the mailroom package (src/mailroom)
 # Run with: uv run pytest
 # pytest finds every function whose name starts with "test_" and runs it.
 # A test passes if none of its asserts fail.
 
-from mailroom import read_subscribers, count_emails, count_group, count_consent
-from mailroom import count_joined_since, next_send, count_joined_between, check_subject, check_issue
-from mailroom import check_preview, check_link
+from mailroom.subscribers import read_subscribers, count_emails, count_group, count_consent
+from mailroom.subscribers import count_joined_since, next_send, count_joined_between
+from mailroom.checks import check_subject, check_preview, check_link
+from mailroom.issue import check_issue
 
 
 # Behavior 1
@@ -251,7 +252,7 @@ def test_two_plain_urls_is_too_many() -> None:
 
 # Behaviors still checked by hand (they need the command line, not a function):
 #
-# Behavior 4: `uv run mailroom.py subscribers` reads data/subscribers.csv and prints exactly:
+# Behavior 4: `uv run mailroom subscribers` reads data/subscribers.csv and prints exactly:
 #
 #   24 emails
 #   daily-drinkers: 8
@@ -259,25 +260,25 @@ def test_two_plain_urls_is_too_many() -> None:
 #   tea-curious: 8
 #   consent: 24
 #
-# `uv run mailroom.py subscribers --since-days 30 --run-date 2026-11-20` prints
+# `uv run mailroom subscribers --since-days 30 --run-date 2026-11-20` prints
 # the same 5 lines, then ends with:
 #
 #   7 joined in the last 30 days
 #
-# `uv run mailroom.py subscribers --since 2026-10-01 --run-date 2026-11-20` prints
+# `uv run mailroom subscribers --since 2026-10-01 --run-date 2026-11-20` prints
 # the same 5 lines, then ends with:
 #
 #   12 joined since 2026-10-01
 #
-# `uv run mailroom.py next-send --run-date 2026-11-20` prints exactly:
+# `uv run mailroom next-send --run-date 2026-11-20` prints exactly:
 #
 #   next send: 2026-12-07
 #
 # Leaving out --run-date uses today's date. Today's date is read only in the
-# front door of mailroom.py, never inside the logic.
+# commands module (`main()` in src/mailroom/commands.py), never inside the logic.
 #
-# Behavior 15: `uv run mailroom.py check issues/issue-01.md` prints exactly `OK`,
+# Behavior 15: `uv run mailroom check issues/issue-01.md` prints exactly `OK`,
 # and `echo $?` right after it prints `0`.
 #
-# Behavior 16: `uv run mailroom.py check <a broken issue file>` prints each problem on its
+# Behavior 16: `uv run mailroom check <a broken issue file>` prints each problem on its
 # own line (the same words check_issue gives back, in the same order), and `echo $?` prints `1`.

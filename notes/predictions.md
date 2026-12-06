@@ -164,3 +164,34 @@ My prediction for "👍🏽 Thanks for joining" (before running):
 My prediction (before running uv run pytest):
 1. 40 passed, 0 failed (kyunke pehle 41 the, 2 emoji tests hate aur 1 naya test laga).
 2. Yeh naya test pass hoga kyunke len() se is subject ki length 51 banti hai aur check_subject pehle se len() use karta hai.
+- Real output: 40 passed, 0 failed; the new test passed. 2 out of 2 right.
+
+## PRIMM: package and module (tiny tea example)
+
+My predictions (before running):
+1. 3
+2. value error
+3. module not found
+- Real output: 3, then ImportError: cannot import name 'count_cups' from 'tea' (tea\__init__.py),
+  then ImportError: cannot import name 'count_mugs' from 'tea.cups' (tea\cups.py). 1 out of 3 right.
+
+My "why":
+1. In Error 2, Python looked inside `tea/__init__.py`, and in Error 3, it looked inside `tea/cups.py` (both files are listed in the brackets).
+2. `ModuleNotFoundError` happens when the package or module (folder or file) name itself is wrong and Python cannot find the file at all—here, Python found the files, but the function names didn't exist inside them, which is why it raised an `ImportError`.
+
+### Modify: `from tea.mugs import count_cups` (tea/mugs.py does not exist)
+
+My prediction (before running):
+1. It will crash because the file `tea/mugs.py` does not exist.
+2. The error type on the last line will be `ModuleNotFoundError`.
+3. The error message will say `'tea.mugs'` (`ModuleNotFoundError: No module named 'tea.mugs'`).
+- Real output: `ModuleNotFoundError: No module named 'tea.mugs'` (line 1 of try_4.py). 3 out of 3 right.
+
+## Step 8: move mailroom.py into src/mailroom/
+
+My prediction (before running):
+- When mailroom.py moves into src/mailroom/, all tests in test_mailroom.py will fail with ModuleNotFoundError because they still try to import from the old top-level mailroom module instead of src/mailroom/.
+- Real output with the OLD imports (`from mailroom import read_subscribers, ...`): pytest stopped while collecting, no test ran:
+  `ImportError: cannot import name 'read_subscribers' from 'mailroom' (...\src\mailroom\__init__.py)`.
+  Not ModuleNotFoundError: the package `mailroom` WAS found (its `__init__.py`), but `read_subscribers` is not inside it.
+- Real output with the NEW imports (`from mailroom.subscribers import ...`): 40 passed, 0 failed.

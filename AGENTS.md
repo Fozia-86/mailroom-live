@@ -16,7 +16,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 
 ## 2. Where the learner is
 
-**Completed: up to and including lesson 13.12.** Update this line whenever the learner finishes a lesson.
+**Completed: up to and including lesson 14.1.** Update this line whenever the learner finishes a lesson.
 
 | Lesson | Title |
 | --- | --- |
@@ -32,9 +32,10 @@ The agent writes code; the learner reads, predicts, checks and directs.
 | 13.10 | When it breaks: reading an error |
 | 13.11 | Tests first: the TDG loop |
 | 13.12 | Judgment |
+| 14.1 | Modules and packages (Chapter 14: Structuring Programs in the AI Era) |
 
 Coming next (NOT yet learned):
-13.13 How today's tools realize it · Lab 13.
+13.13 How today's tools realize it · Lab 13 · the rest of Chapter 14 (objects, data, async).
 
 ## 3. The concept boundary (most important rule)
 
@@ -156,6 +157,23 @@ No new Python features. This lesson is about **how much checking a piece of code
 - `str(n)` → `str`: writes a number as text so `+` can join it to other text: `"line " + str(2)` → `"line 2"`;
   without it, `"line " + 2` raises `TypeError` (PRIMM cycle in Step 6 Modify: 5 out of 5 right)
 
+### Learned in 14.1 (Modules and packages) (PRIMM cycle on a tiny `tea` package: 1 out of 3, then Modify 3 out of 3)
+
+- A module is one file with one job. Python can import any top-level name from a module.
+- Our own files are imported by their package and module name; anything else is a package someone else
+  published, and it can do anything your account can do.
+- Map a project by its imports: read the edges first (where data comes in), then the foundations many files import.
+- Before an agent adds a package: check the exact name, that it is the real well-known one (not a look-alike),
+  and that the project needs it. Dependencies live in `pyproject.toml`; `uv.lock` pins exact versions; `uv sync` installs.
+
+- A **package** is a folder of modules: `src/mailroom/`, with an `__init__.py` that marks it as one.
+  A **module** is one `.py` file in it, e.g. `src/mailroom/checks.py`.
+- `from mailroom.checks import check_subject`: package name, a dot, the module, then the function.
+- Module not found → `ModuleNotFoundError: No module named 'tea.mugs'`; module found but the name is not
+  inside it → `ImportError: cannot import name 'count_mugs' from 'tea.cups'`.
+- `uv run mailroom ...` runs `main()` in `commands.py`, because `pyproject.toml` says so under
+  `[project.scripts]`. `uv sync` installs the package so the tests and the command can find it.
+
 ### Not yet learned (teach first before using)
 
 Anything not listed above, including:
@@ -210,27 +228,38 @@ Rules for the agent:
 
 ## 5. Project conventions
 
+- **One module per job. Only the commands module prints.** The code is a package in `src/mailroom/`:
+
+  | Module | Its one job |
+  | --- | --- |
+  | `subscribers.py` | read a file, count subscribers, work out dates (`read_subscribers`, `count_*`, `next_send`) |
+  | `checks.py` | one check per rule in `docs/email-rules.md` (`check_subject`, `check_preview`, …) |
+  | `issue.py` | check a whole issue with every rule, in order, with line numbers (`check_issue`) |
+  | `commands.py` | the front door: reads the command line, reads today's date, prints, exits |
+
+  Every other module gives values back with `return` and never prints. New code goes in the module
+  whose job it is; a new job gets a new module.
 - Tooling: **uv**, Python **3.14** (see `.python-version`), **pyright in strict mode** (`pyproject.toml`).
 - Every variable that needs it and every function has type labels (parameters and return type).
 - Every function gets at least one hand-checkable `assert` of its promise, written as a **pytest test**
-  in `test_mailroom.py` (the old `checks.py` is gone; its checks are now tests). Behaviors that need the
+  in `test_mailroom.py` (the old root-level `checks.py` script is gone; its checks are now tests). Behaviors that need the
   command line (the front door's printed output) are still listed there as comments and checked by hand.
 - Subject and preview length count what Python's `len()` counts (code points), not what the eye sees:
   `"👍🏽 Thanks for joining"` is 21 by `len()`, although it looks like 20 characters.
 - Money is stored as **whole cents in `int`** (e.g. $48.25 → `4825`). Convert to dollars only when printing.
 - Dates are stored as year-first text (`"2027-03-05"`) and turned into `date` values with `date.fromisoformat()` when the logic needs them.
 - **Never read today's date inside the logic. Pass the run date in.** Functions take the run date
-  as a parameter. Only the command line (the front door) may read today's date, and only when
-  `--run-date` is left out.
+  as a parameter. Only the commands module (`main()` in `src/mailroom/commands.py`)
+  may read today's date, and only when `--run-date` is left out.
 - Keep it simple: plain functions, lists and dicts. No classes or libraries until taught.
 - The learner writes predictions in `notes/predictions.md` before any code, and keeps a concept recap in `notes/concepts.md`.
 
 Commands:
 
 ```bash
-uv run python main.py   # run
-uv run pytest           # tests: must all pass before any commit
-uv run pyright          # type check: must show 0 errors before any commit
+uv run mailroom subscribers                 # run a command: subscribers, next-send, check <issue file>
+uv run pytest                               # tests: must all pass before any commit
+uv run pyright                              # type check: must show 0 errors before any commit
 ```
 
 ## 6. Git workflow
