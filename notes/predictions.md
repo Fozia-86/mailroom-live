@@ -158,3 +158,9 @@ Line numbers in the 4 existing tests (make_issue puts Subject on line 1, Preview
 My prediction for "👍🏽 Thanks for joining" (before running):
 - Visual characters: 22
 - Python's len(): 22
+
+## Step 7: swap our 2 emoji tests for the tutor's one
+
+My prediction (before running uv run pytest):
+1. 40 passed, 0 failed (kyunke pehle 41 the, 2 emoji tests hate aur 1 naya test laga).
+2. Yeh naya test pass hoga kyunke len() se is subject ki length 51 banti hai aur check_subject pehle se len() use karta hai.
