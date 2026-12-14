@@ -195,3 +195,14 @@ My prediction (before running):
   `ImportError: cannot import name 'read_subscribers' from 'mailroom' (...\src\mailroom\__init__.py)`.
   Not ModuleNotFoundError: the package `mailroom` WAS found (its `__init__.py`), but `read_subscribers` is not inside it.
 - Real output with the NEW imports (`from mailroom.subscribers import ...`): 40 passed, 0 failed.
+
+## Step 8 Modify: move next_send into its own module
+
+My prediction (before running):
+1. The new module is called `dates.py` (`src/mailroom/dates.py`).
+2. After moving `next_send` out of `subscribers.py`, the tests for `next_send` will break with an
+   `ImportError` because they still try to import `next_send` from `mailroom.subscribers`.
+- Real output with the OLD imports: pytest stopped while collecting, 0 tests ran:
+  `ImportError: cannot import name 'next_send' from 'mailroom.subscribers'` (test_mailroom.py, line 7).
+  Error type right; but not only the next_send tests broke: the import is at the top of the file, so no test ran at all.
+- Real output with the NEW imports (`from mailroom.dates import next_send`, in the tests and in commands.py): 42 passed, 0 failed.

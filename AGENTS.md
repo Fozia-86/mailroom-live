@@ -236,7 +236,8 @@ Rules for the agent:
 
   | Module | Its one job |
   | --- | --- |
-  | `subscribers.py` | read a file, count subscribers, work out dates (`read_subscribers`, `count_*`, `next_send`) |
+  | `subscribers.py` | read a file, count subscribers, who joined when (`read_subscribers`, `count_*`) |
+  | `dates.py` | work out when the newsletter is sent (`next_send`) |
   | `checks.py` | one check per rule in `docs/email-rules.md` (`check_subject`, `check_preview`, …) |
   | `issue.py` | check a whole issue with every rule, in order, with line numbers (`check_issue`) |
   | `commands.py` | the front door: reads the command line, reads today's date, prints, exits |

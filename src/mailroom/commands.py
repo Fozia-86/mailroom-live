@@ -10,8 +10,8 @@ from mailroom.subscribers import (
     count_consent,
     count_joined_since,
     count_joined_between,
-    next_send,
 )
+from mailroom.dates import next_send
 from mailroom.issue import check_issue
 
 

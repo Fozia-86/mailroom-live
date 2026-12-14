@@ -4,7 +4,8 @@
 # A test passes if none of its asserts fail.
 
 from mailroom.subscribers import read_subscribers, count_emails, count_group, count_consent
-from mailroom.subscribers import count_joined_since, next_send, count_joined_between
+from mailroom.subscribers import count_joined_since, count_joined_between
+from mailroom.dates import next_send
 from mailroom.checks import check_subject, check_preview, check_link, check_footer
 from mailroom.issue import check_issue
 
