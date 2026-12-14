@@ -13,6 +13,9 @@ The agent writes code; the learner reads, predicts, checks and directs.
 
 - Language: **Python only** (the chapter also teaches TypeScript; this repo does not use it).
 - Domain: a "mailroom": features are decided together with the learner, one small step at a time.
+- **Lab guide (the steps we follow):** *Mailroom Lab*, 27 steps (0 to 26):
+  <https://claude.ai/artifact/HTJs5oZWe7LXpqfDc3ZikM>. Each step is `#sN` (Step 8 is `#s8`).
+  **Lab progress: Steps 0 to 7 done; Step 8 (One file per job) in progress.** Update this line as steps finish.
 
 ## 2. Where the learner is
 
@@ -222,7 +225,8 @@ Rules for the agent:
    learner red-team: suggest inputs that should fail, but the learner decides the cases and answers.
    Use made-up rows only. Before every commit, show the diff and check: no test changed, no new package,
    and the learner can say what the main function does in one sentence.
-10. **Follow the tutor/lab repository.** Always follow the tutor/lab repository's structure and instructions.
+10. **Follow the tutor/lab repository.** Always follow the tutor/lab repository's structure and instructions,
+    and the lab guide linked in §1.
     If anything differs, or needs to be changed or added, tell the learner first and wait for her permission.
     Never add or change anything on your own.
 
