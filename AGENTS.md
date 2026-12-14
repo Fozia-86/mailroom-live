@@ -19,7 +19,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 
 ## 2. Where the learner is
 
-**Completed: up to and including lesson 14.1.** Update this line whenever the learner finishes a lesson.
+**Completed: up to and including lesson 14.2.** Update this line whenever the learner finishes a lesson.
 
 | Lesson | Title |
 | --- | --- |
@@ -36,6 +36,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 | 13.11 | Tests first: the TDG loop |
 | 13.12 | Judgment |
 | 14.1 | Modules and packages (Chapter 14: Structuring Programs in the AI Era) |
+| 14.2 | Types you write down |
 
 Coming next (NOT yet learned):
 13.13 How today's tools realize it · Lab 13 · the rest of Chapter 14 (objects, data, async).
@@ -177,11 +178,20 @@ No new Python features. This lesson is about **how much checking a piece of code
 - `uv run mailroom ...` runs `main()` in `commands.py`, because `pyproject.toml` says so under
   `[project.scripts]`. `uv sync` installs the package so the tests and the command can find it.
 
+### Learned in 14.2 (Types you write down) (the learner's own list; no PRIMM cycle on these yet in this repo)
+
+- Function type hints: `def f(a: int) -> int:` (parameters and return type)
+- `str | None`: "this is text, or it might be missing (`None`)"
+- `Literal`: a value that may only be one of a few exact values, e.g. `Literal["a", "b"]`
+- `@dataclass(frozen=True)`: a record with named, typed fields that cannot be changed after it is made
+- `TypeGuard`: a function that returns `bool` and also tells the type checker what type a value is when `True`
+- `cast`: tells the type checker "trust me, this value is this type" (it checks nothing when the code runs)
+
 ### Not yet learned (teach first before using)
 
 Anything not listed above, including:
 `elif`, f-strings, other string methods (`.upper()`, `.replace()`, …), slicing, `isinstance()`, tuples, sets, `try`/`except`,
-the `csv` module, classes, `dataclass`, `input()`, `is None`, `range()`,
+the `csv` module, classes (other than `@dataclass`), `input()`, `is None`, `range()`,
 `enumerate()`, list methods like `.append()`, `match`, async, external packages.
 
 When in doubt whether something was taught: **ask the learner**, don't assume.
@@ -246,6 +256,7 @@ Rules for the agent:
   whose job it is; a new job gets a new module.
 - Tooling: **uv**, Python **3.14** (see `.python-version`), **pyright in strict mode** (`pyproject.toml`).
 - Every variable that needs it and every function has type labels (parameters and return type).
+- **Every function has type hints, and pyright must be clean** (`uv run pyright` shows 0 errors). If pyright and a hint disagree, fix the call, not the hint. (Lab Step 9)
 - Every function gets at least one hand-checkable `assert` of its promise, written as a **pytest test**
   in `test_mailroom.py` (the old root-level `checks.py` script is gone; its checks are now tests). Behaviors that need the
   command line (the front door's printed output) are still listed there as comments and checked by hand.

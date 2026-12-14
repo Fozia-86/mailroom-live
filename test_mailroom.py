@@ -294,3 +294,10 @@ def test_a_lowercase_unsubscribe_line_has_no_problems() -> None:
 #
 # Behavior 16: `uv run mailroom check <a broken issue file>` prints each problem on its
 # own line (the same words check_issue gives back, in the same order), and `echo $?` prints `1`.
+
+
+# Step 9 Break it: a teammate passes the run date as the text "2026-11-20".
+# Expected answer 7 is the learner's own answer from Behavior 6.
+def test_the_run_date_given_as_text() -> None:
+    subscribers: str = read_subscribers("data/subscribers.csv")
+    assert count_joined_since(subscribers, "2026-11-20", 30) == 7, "7 should have joined in the last 30 days"
