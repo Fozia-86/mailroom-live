@@ -3,6 +3,41 @@
 from mailroom.checks import check_subject, check_preview, check_greeting, check_link, check_footer
 
 
+class Issue:
+    """One newsletter issue, read once from its text: its subject, preview, body and links."""
+
+    def __init__(self, text: str) -> None:
+        """Promise: split the issue text once into subject, preview and body."""
+        self.text: str = text  # the whole issue, exactly as read
+        self.subject: str = ""  # the words after "Subject:", outer spaces removed; "" if there is none
+        self.preview: str = ""  # the words after "Preview:", outer spaces removed; "" if there is none
+        self.body: str = ""  # every other line, in order
+        for line in text.splitlines():
+            label: str = line.split(":")[0]  # the words before the first ":", e.g. "Subject" or "subject"
+            if label.lower() == "subject":
+                self.subject = line.removeprefix(label + ":").strip()
+            if label.lower() == "preview":
+                self.preview = line.removeprefix(label + ":").strip()
+            if not label.lower() == "subject" and not label.lower() == "preview":
+                self.body = self.body + line + "\n"
+
+    @property
+    def links(self) -> list[str]:
+        """Promise: every web address in the issue (starting https:// or http://), in order."""
+        found: list[str] = []
+        for line in self.text.splitlines():
+            for piece in line.split("("):  # a Markdown link keeps its address inside ( )
+                for part in piece.split(")"):
+                    for word in part.split(" "):
+                        if word.startswith("https://") or word.startswith("http://"):
+                            found = found + [word]
+        return found
+
+    def personalize(self, first_name: str) -> str:
+        """Promise: the body with `first_name` where {{first_name}} was; every other {{...}} stays as it is."""
+        return self.body.replace("{{first_name}}", first_name)
+
+
 def first_line_number(issue_text: str, start: str) -> int:
     """Promise: the number (counting from 1) of the first line that starts with `start`, any capitals; 0 if none."""
     number: int = 0

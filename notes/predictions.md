@@ -215,3 +215,23 @@ My prediction (before running):
 - Ab print(subscriber) chalega, toh dictionary ki curly brackets {...} khatam ho jayengi. Us ki jagah shuru mein
   class ka naam Subscriber likha aayega aur round brackets (...) ke andar fields aur unki values dikhengi, jaise:
   `Subscriber(email='...', first_name='...', ...)`
+- Real output: `Subscriber(first_name='Ayesha', last_name='Khan', email='ayesha.khan@example.com', group='tea-curious', joined_on='2026-09-14', consent='waitlist form')`
+  Right: the class name, round brackets, and `field='value'`. The fields come in the order the dataclass lists them
+  (the CSV's column order), so `first_name` comes first, not `email`.
+
+### New piece: `.replace()` (PRIMM before using it in personalize)
+
+Code: `print("Hi {{first_name}}, bye {{first_name}}!".replace("{{first_name}}", "Ayesha"))`
+My prediction (before running): it prints Ayesha instead of first_name.
+- Real output: `Hi Ayesha, bye Ayesha!` Right. Both {{first_name}} were replaced, and the {{ }} went too.
+
+### Tutor-style example: a tiny `@dataclass` Subscriber (first_name, email, group)
+
+My prediction (before running): 1. `Ayesha` 2. `gift-buyers` 3. `Subscriber(first_name='Ayesha', email='ayesha.khan@example.com', group='tea-curious')` 4. `true`
+- Real output: `Ayesha`, `gift-buyers`, `Subscriber(first_name='Ayesha', email='ayesha.khan@example.com', group='tea-curious')`, `True`.
+  4 out of 4 right (Python writes `True` with a capital T). `==` on two dataclass objects compares every field.
+
+### Tutor-style example: a tiny `Issue` class (`__init__`, `self`, a method, `@property`)
+
+My prediction (before running): 1. `Tea time` 2. `8` 3. `Subject: Tea time` / `Hi Ayesha!` 4. `Subject: Tea time` / `Hi {{first_name}}!`
+- Real output: exactly that. 4 out of 4 right. `greet` gave back a new text; `issue.text` itself did not change.

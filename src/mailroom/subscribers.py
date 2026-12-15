@@ -1,6 +1,19 @@
 # subscribers.py: reading files, counting subscribers, and who joined when
 
+from dataclasses import dataclass
 from datetime import date, timedelta
+
+
+@dataclass(frozen=True)
+class Subscriber:
+    """One subscriber: one row of data/subscribers.csv, with a named field for each column."""
+
+    first_name: str
+    last_name: str
+    email: str
+    group: str
+    joined_on: str  # year-first text, e.g. "2026-09-14"
+    consent: str  # "" means no consent
 
 
 def read_subscribers(path: str) -> str:

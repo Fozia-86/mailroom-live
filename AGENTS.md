@@ -161,6 +161,8 @@ No new Python features. This lesson is about **how much checking a piece of code
   (e.g. `"SUBJECT: Tea".lower()` → `"subject: tea"`)
 - `str(n)` → `str`: writes a number as text so `+` can join it to other text: `"line " + str(2)` → `"line 2"`;
   without it, `"line " + 2` raises `TypeError` (PRIMM cycle in Step 6 Modify: 5 out of 5 right)
+- `text.replace(old, new)` → `str`: a copy with **every** `old` changed to `new`:
+  `"Hi {{first_name}}, bye {{first_name}}!".replace("{{first_name}}", "Ayesha")` → `"Hi Ayesha, bye Ayesha!"` (PRIMM cycle in Step 10)
 
 ### Learned in 14.1 (Modules and packages) (PRIMM cycle on a tiny `tea` package: 1 out of 3, then Modify 3 out of 3)
 
@@ -188,7 +190,7 @@ No new Python features. This lesson is about **how much checking a piece of code
 - `TypeGuard`: a function that returns `bool` and also tells the type checker what type a value is when `True`
 - `cast`: tells the type checker "trust me, this value is this type" (it checks nothing when the code runs)
 
-### Learned in 14.3 (Classes and objects) (the learner said 14.3 is done; no PRIMM cycle on these yet in this repo)
+### Learned in 14.3 (Classes and objects) (PRIMM cycles in Step 10: a tiny dataclass 4 out of 4, a tiny class 4 out of 4)
 
 - A **class** is a blueprint; an **object** (instance) is one thing made from it: `class Subscriber:`
 - `__init__(self, ...)`: the setup method; it runs by itself when an object is made, e.g. `Issue(text)`
@@ -202,7 +204,7 @@ No new Python features. This lesson is about **how much checking a piece of code
 ### Not yet learned (teach first before using)
 
 Anything not listed above, including:
-`elif`, f-strings, other string methods (`.upper()`, `.replace()`, …), slicing, `isinstance()`, tuples, sets, `try`/`except`,
+`elif`, f-strings, other string methods (`.upper()`, …), slicing, `isinstance()`, tuples, sets, `try`/`except`,
 the `csv` module, inheritance, `input()`, `is None`, `range()`,
 `enumerate()`, list methods like `.append()`, `match`, async, external packages.
 
