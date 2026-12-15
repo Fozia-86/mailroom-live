@@ -260,3 +260,14 @@ My prediction (before running): `tea-curious`, then `refused, problems: 1`; "mad
 
 My decision: keep refusing (reject Kofi with the reason). I do not want the code guessing or silently fixing messy
 input: rejecting with a clear error message ensures bad data never slips in silently and tells marketing exactly what to fix.
+
+## Step 12: What the model let through (Sara at @gmail.com, Tom joined after the run date)
+
+Question: which of the two rules can live inside the model, and which cannot? Why?
+
+My prediction (before any code):
+- Model ke andar kaun sa rule ja sakta hai? Sara ka @example.com wala rule (`Field(pattern=...)`), kyunke yeh ek
+  fixed shape/pattern rule hai jo kisi bahari data par depend nahi karta.
+- Model ke bahar (plain Python code mein) kaun sa rule jayega, aur kyun? Tom ka `joined_on <= run_date` wala rule,
+  kyunke run_date bahar se command-line ke zariye aati hai aur har baar badal sakti hai: Pydantic model ke paas
+  bahari context nahi hota.
