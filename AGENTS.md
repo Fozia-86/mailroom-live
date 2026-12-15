@@ -15,7 +15,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 - Domain: a "mailroom": features are decided together with the learner, one small step at a time.
 - **Lab guide (the steps we follow):** *Mailroom Lab*, 27 steps (0 to 26):
   <https://claude.ai/artifact/HTJs5oZWe7LXpqfDc3ZikM>. Each step is `#sN` (Step 8 is `#s8`).
-  **Lab progress: Steps 0 to 11 done (Step 11 fresh-session Check passed 2026-12-15); next is Step 12 (What the model let through).** Update this line as steps finish.
+  **Lab progress: Steps 0 to 12 done (Step 12 fresh-session Check passed 2026-12-15); next is Step 13 (One bad row, 999 good ones).** Update this line as steps finish.
 
 ## 2. Where the learner is
 

@@ -277,3 +277,10 @@ My prediction (before any code):
 My prediction (before running): `ayesha@example.com`, then `refused: String should match pattern '@example\.com$'`
 for `sara.ali@gmail.com`, and the same refusal for `tom@example.com.pk` (because `$` means the text must end right after `.com`).
 - Real output: exactly that. 3 out of 3 right.
+
+### Step 12 Modify: a row at @example.org in a copy (Nadia Rahman, /tmp/step12/new-signups-copy.csv)
+
+My prediction (before running): 1. rejected 2. email format wrong and consent is empty 3. yes, only Maria and Ines.
+- Real output: `rejected: Nadia (email: String should match pattern '@example\.com$')`; Maria and Ines still the only accepted rows.
+- 1 and 3 right. 2 half right: the email reason was right, but consent was filled in ("waitlist form"), and the reason shows
+  only the FIRST field the model refused.
