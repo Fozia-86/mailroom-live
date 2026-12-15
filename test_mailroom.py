@@ -7,7 +7,7 @@ from mailroom.subscribers import read_subscribers, count_emails, count_group, co
 from mailroom.subscribers import count_joined_since, count_joined_between
 from mailroom.dates import next_send
 from mailroom.checks import check_subject, check_preview, check_link, check_footer
-from mailroom.issue import check_issue
+from mailroom.issue import check_issue, Issue
 
 
 # Behavior 1
@@ -301,3 +301,17 @@ def test_a_lowercase_unsubscribe_line_has_no_problems() -> None:
 def test_the_run_date_given_as_text() -> None:
     subscribers: str = read_subscribers("data/subscribers.csv")
     assert count_joined_since(subscribers, "2026-11-20", 30) == 7, "7 should have joined in the last 30 days"
+
+
+# Step 10: an Issue is a thing. Cases and answers are the learner's own.
+def test_issue_01_has_one_link() -> None:
+    issue: Issue = Issue(read_subscribers("issues/issue-01.md"))
+    assert issue.links == ["https://kettlebird.example/steep-club"], "issue-01 should have exactly this one link"
+
+
+def test_personalize_puts_the_first_name_in_and_leaves_the_unsubscribe_url() -> None:
+    issue: Issue = Issue(read_subscribers("issues/issue-01.md"))
+    text: str = issue.personalize("Ayesha")
+    assert "Hi Ayesha," in text, "Ayesha should be where {{first_name}} was"
+    assert "{{first_name}}" not in text, "no {{first_name}} should be left"
+    assert "{{unsubscribe_url}}" in text, "{{unsubscribe_url}} should be left as it is"
