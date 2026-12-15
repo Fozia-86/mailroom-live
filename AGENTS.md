@@ -19,7 +19,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 
 ## 2. Where the learner is
 
-**Completed: up to and including lesson 14.4.** Update this line whenever the learner finishes a lesson.
+**Completed: up to and including lesson 14.5.** Update this line whenever the learner finishes a lesson.
 
 | Lesson | Title |
 | --- | --- |
@@ -39,9 +39,10 @@ The agent writes code; the learner reads, predicts, checks and directs.
 | 14.2 | Types you write down |
 | 14.3 | Classes and objects |
 | 14.4 | Data models and schemas |
+| 14.5 | What a schema lets through |
 
 Coming next (NOT yet learned):
-13.13 How today's tools realize it · Lab 13 · the rest of Chapter 14 (what a schema lets through, errors, JSON, async).
+13.13 How today's tools realize it · Lab 13 · the rest of Chapter 14 (errors as design, JSON, async).
 
 ## 3. The concept boundary (most important rule)
 
@@ -213,6 +214,13 @@ No new Python features. This lesson is about **how much checking a piece of code
 - `Field(min_length=1)`: an extra rule on one field (here: text that is not empty)
 - A refused value raises `ValidationError`, whose message names the field and the reason
 - `try:` / `except ValidationError as error:`: run code that may fail, and catch that one kind of error to handle it
+
+### Learned in 14.5 (What a schema lets through) (the learner's own list; no PRIMM cycle on these yet in this repo: teach each with an analogy and a tiny example before using it)
+
+- `Field(pattern=...)` inside a Pydantic `BaseModel`: a text format rule on one field (e.g. an email must end in our domain)
+- `Field(ge=0)`: a number that must be 0 or more (non-negative); `| None` on a field: the field is optional (may be missing)
+- A schema checks **one record's shape**, not its meaning. Rules that need outside context or other data
+  (e.g. comparing `joined_on` with `--run-date`) are written as plain Python checks **after** the model
 
 ### Not yet learned (teach first before using)
 
