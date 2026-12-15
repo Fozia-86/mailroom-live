@@ -19,7 +19,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 
 ## 2. Where the learner is
 
-**Completed: up to and including lesson 14.3.** Update this line whenever the learner finishes a lesson.
+**Completed: up to and including lesson 14.4.** Update this line whenever the learner finishes a lesson.
 
 | Lesson | Title |
 | --- | --- |
@@ -38,9 +38,10 @@ The agent writes code; the learner reads, predicts, checks and directs.
 | 14.1 | Modules and packages (Chapter 14: Structuring Programs in the AI Era) |
 | 14.2 | Types you write down |
 | 14.3 | Classes and objects |
+| 14.4 | Data models and schemas |
 
 Coming next (NOT yet learned):
-13.13 How today's tools realize it · Lab 13 · the rest of Chapter 14 (data models, schemas, errors, JSON, async).
+13.13 How today's tools realize it · Lab 13 · the rest of Chapter 14 (what a schema lets through, errors, JSON, async).
 
 ## 3. The concept boundary (most important rule)
 
@@ -201,12 +202,24 @@ No new Python features. This lesson is about **how much checking a piece of code
 - `@dataclass` writes `__init__` (and what `print()` shows) for you: `Subscriber(email='...', ...)`
 - A typo in an attribute name (`sub.join_on`) is caught by pyright before the code runs; a typo in a dict key (`row["join_on"]`) is not
 
+### Learned in 14.4 (Data models and schemas) (the learner said 14.4 is done; no PRIMM cycle on these yet in this repo: teach each with an analogy and a tiny example before using it)
+
+- A **data model** (schema) says what shape each field must have; data from outside goes through it before any code uses it
+- **Pydantic** (an outside package, `pydantic`): `class Subscriber(BaseModel):` with typed fields; it **checks** each
+  field when the object is made, and refuses a value that doesn't fit (a dataclass only stores, it never checks)
+- `EmailStr` (needs `pydantic[email]`): a field that must look like an email address
+- `Literal["tea-curious", "gift-buyers", "daily-drinkers"]` as a field type: only these exact values
+- `date` as a field type: the text `"2026-11-02"` becomes a `date`; `"21/10/2026"` is refused
+- `Field(min_length=1)`: an extra rule on one field (here: text that is not empty)
+- A refused value raises `ValidationError`, whose message names the field and the reason
+- `try:` / `except ValidationError as error:`: run code that may fail, and catch that one kind of error to handle it
+
 ### Not yet learned (teach first before using)
 
 Anything not listed above, including:
-`elif`, f-strings, other string methods (`.upper()`, …), slicing, `isinstance()`, tuples, sets, `try`/`except`,
+`elif`, f-strings, other string methods (`.upper()`, …), slicing, `isinstance()`, tuples, sets, `try`/`except` (other than catching `ValidationError`),
 the `csv` module, inheritance, `input()`, `is None`, `range()`,
-`enumerate()`, list methods like `.append()`, `match`, async, external packages.
+`enumerate()`, list methods like `.append()`, `match`, async, external packages (other than `pydantic`).
 
 When in doubt whether something was taught: **ask the learner**, don't assume.
 
