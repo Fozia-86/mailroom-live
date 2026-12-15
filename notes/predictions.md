@@ -235,3 +235,18 @@ My prediction (before running): 1. `Ayesha` 2. `gift-buyers` 3. `Subscriber(firs
 
 My prediction (before running): 1. `Tea time` 2. `8` 3. `Subject: Tea time` / `Hi Ayesha!` 4. `Subject: Tea time` / `Hi {{first_name}}!`
 - Real output: exactly that. 4 out of 4 right. `greet` gave back a new text; `issue.text` itself did not change.
+
+## Step 11: Marketing sent a messy file (data/new-signups.csv through a model)
+
+Question: the model checks each field's shape (email looks like one, group is one of three, a real date,
+consent not empty). Which of the 8 rows will it accept?
+
+My prediction (before running):
+- Accepted (4): Maria, Sara, Tom, Ines
+- Rejected (4): Omar (email missing), Lena (consent missing), Kofi (wrong date), Hana (invalid email)
+
+### Tutor-style example: a tiny Pydantic `Signup` model (EmailStr, Literal, try/except ValidationError)
+
+My prediction (before running): `tea-curious`, then `refused, problems: 1`; "made it" does not print, because
+"Gift Buyers" fails the Literal check and jumps straight to the except block.
+- Real output: `tea-curious`, `refused, problems: 1`. 3 out of 3 right.

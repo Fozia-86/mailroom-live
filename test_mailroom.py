@@ -8,6 +8,7 @@ from mailroom.subscribers import count_joined_since, count_joined_between
 from mailroom.dates import next_send
 from mailroom.checks import check_subject, check_preview, check_link, check_footer, check_issue
 from mailroom.issue import Issue
+from mailroom.signups import SignupResult, check_signups
 
 
 # Behavior 1
@@ -322,3 +323,16 @@ def test_ayesha_s_full_name_is_ayesha_khan() -> None:
     subscribers: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
     ayesha: Subscriber = subscribers[0]  # the first row of data/subscribers.csv
     assert ayesha.full_name == "Ayesha Khan", "full_name should be first_name, one space, last_name"
+
+
+# Step 11: new sign-ups go through the model. The learner's prediction: which rows the model accepts and rejects.
+def test_the_model_accepts_maria_sara_tom_and_ines() -> None:
+    results: list[SignupResult] = check_signups(read_subscribers("data/new-signups.csv"))
+    accepted: list[str] = [result.first_name for result in results if result.accepted]
+    assert accepted == ["Maria", "Sara", "Tom", "Ines"], "these four rows have the right shape"
+
+
+def test_the_model_rejects_omar_lena_kofi_and_hana() -> None:
+    results: list[SignupResult] = check_signups(read_subscribers("data/new-signups.csv"))
+    rejected: list[str] = [result.first_name for result in results if not result.accepted]
+    assert rejected == ["Omar", "Lena", "Kofi", "Hana"], "these four rows each have a field of the wrong shape"
