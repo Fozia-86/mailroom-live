@@ -30,22 +30,34 @@ def read_subscribers(path: str) -> str:
     return text
 
 
+COLUMNS: str = "first_name,last_name,email,group,joined_on,consent"  # the header line every subscriber CSV must have
+
+
 def csv_rows(text: str) -> list[dict[str, str]]:
-    """Promise: one dict per data row of the CSV text, keyed by column name; the header line and empty lines are skipped.
+    """Promise: one dict per data row of the CSV text, keyed by column name, plus "line": the row's line number in the file
+    (the header is line 1). Empty lines are skipped. If the header is not exactly COLUMNS, nothing can be read, so it
+    raises ValueError("wrong columns: expected ...").
     This is the ONLY place that knows which column number holds which field."""
     rows: list[dict[str, str]] = []
+    line_number: int = 0
     for line in text.splitlines():
-        columns: list[str] = line.split(",")
-        if line and not columns[0] == "first_name":  # skip empty lines and the header line
-            row: dict[str, str] = {
-                "first_name": columns[0],
-                "last_name": columns[1],
-                "email": columns[2],
-                "group": columns[3],
-                "joined_on": columns[4],
-                "consent": columns[5],
-            }
-            rows = rows + [row]
+        line_number += 1
+        if line_number == 1:
+            if not line == COLUMNS:  # wrong columns: stop everything, with one sentence
+                raise ValueError("wrong columns: expected " + COLUMNS)
+        else:
+            columns: list[str] = line.split(",")
+            if line:  # skip empty lines
+                row: dict[str, str] = {
+                    "line": str(line_number),
+                    "first_name": columns[0],
+                    "last_name": columns[1],
+                    "email": columns[2],
+                    "group": columns[3],
+                    "joined_on": columns[4],
+                    "consent": columns[5],
+                }
+                rows = rows + [row]
     return rows
 
 

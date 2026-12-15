@@ -13,6 +13,7 @@ from mailroom.subscribers import Subscriber, csv_rows
 class SignupResult:
     """What the model said about one row: accepted, or rejected with the reason."""
 
+    line: int  # where the row is in the file: the header is line 1
     first_name: str
     accepted: bool
     reason: str  # "" when accepted, e.g. "email: value is not a valid email address: ..." when rejected
@@ -28,12 +29,18 @@ def check_signups(text: str, run_date: str) -> list[SignupResult]:
         try:
             subscriber: Subscriber = Subscriber.model_validate(row)
             if subscriber.joined_on > run:  # our own rule: the model cannot know the run date
-                results = results + [SignupResult(subscriber.first_name, False, "joined_on: after the run date " + run_date)]
+                results = results + [SignupResult(int(row["line"]), subscriber.first_name, False, "joined_on: after the run date " + run_date)]
             else:
-                results = results + [SignupResult(subscriber.first_name, True, "")]
+                results = results + [SignupResult(int(row["line"]), subscriber.first_name, True, "")]
         except ValidationError as error:
             first_problem = error.errors()[0]  # the first field the model refused
             field: str = str(first_problem["loc"][0])  # which field, e.g. "email"
             reason: str = field + ": " + first_problem["msg"]  # the model's own words
-            results = results + [SignupResult(row["first_name"], False, reason)]
+            results = results + [SignupResult(int(row["line"]), row["first_name"], False, reason)]
     return results
+
+
+def describe_problem(result: SignupResult) -> str:
+    """Promise: one line for the person who owns the file: the line, the name, then the reason,
+    e.g. "line 3 Omar: email: value is not a valid email address: ..."."""
+    return "line " + str(result.line) + " " + result.first_name + ": " + result.reason

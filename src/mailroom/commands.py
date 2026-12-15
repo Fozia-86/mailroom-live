@@ -16,7 +16,7 @@ from mailroom.subscribers import (
 from mailroom.dates import next_send
 from mailroom.issue import Issue
 from mailroom.checks import check_issue
-from mailroom.signups import check_signups
+from mailroom.signups import SignupResult, check_signups, describe_problem
 
 
 def main() -> None:
@@ -57,11 +57,26 @@ def main() -> None:
             print(count_joined_between(subscribers, since, run_date), "joined since", since)
     if command == "import":
         signups_path: str = sys.argv[2]  # the word after "import": which sign-up file to check
-        for result in check_signups(read_subscribers(signups_path), run_date):
+        try:
+            signups_text: str = read_subscribers(signups_path)
+        except FileNotFoundError:  # no file: stop everything, one sentence, no traceback
+            print("No file at " + signups_path + ". Check the name and try again.")
+            sys.exit(2)  # could not even start
+        try:
+            results: list[SignupResult] = check_signups(signups_text, run_date)
+        except ValueError as error:  # wrong columns: stop everything, one sentence, no traceback
+            print(str(error))
+            sys.exit(2)  # could not even start
+        problem_count: int = 0
+        for result in results:
             if result.accepted:
                 print("accepted:", result.first_name)
             else:
-                print("rejected:", result.first_name, "(" + result.reason + ")")
+                print(describe_problem(result))
+                problem_count += 1
+        if problem_count:  # 0 counts as "no"
+            sys.exit(1)  # every row was checked, and problems were found
+        sys.exit(0)  # every row was accepted
     if command == "check":
         issue_path: str = sys.argv[2]  # the word after "check": which issue file to check
         problems: list[str] = check_issue(Issue(read_subscribers(issue_path)))

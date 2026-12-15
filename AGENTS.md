@@ -294,8 +294,8 @@ Rules for the agent:
 
   | Module | Its one job |
   | --- | --- |
-  | `subscribers.py` | the `Subscriber` model (Pydantic); read a file, CSV text into rows (`csv_rows`) and into `list[Subscriber]` (`parse_subscribers`), count subscribers, who joined when (`count_*`) |
-  | `signups.py` | check new sign-ups row by row through the model, then our own rules (`check_signups(text, run_date)`): accepted, or rejected with the reason |
+  | `subscribers.py` | the `Subscriber` model (Pydantic); read a file, CSV text into rows (`csv_rows`, which refuses a file with the wrong columns and gives each row its `line`) and into `list[Subscriber]` (`parse_subscribers`), count subscribers, who joined when (`count_*`) |
+  | `signups.py` | check new sign-ups row by row through the model, then our own rules (`check_signups(text, run_date)`): accepted, or rejected with its line and reason (`describe_problem`) |
   | `dates.py` | work out when the newsletter is sent (`next_send`) |
   | `issue.py` | the `Issue` class: one issue split once into `subject`, `preview`, `body`, with `links` and `personalize(first_name)` |
   | `checks.py` | one check per rule in `docs/email-rules.md` (`check_subject`, …), each taking an `Issue`, and `check_issue`, which runs them all in order with line numbers (imports go one way: `checks` → `issue`) |
@@ -323,6 +323,9 @@ Rules for the agent:
 - **The model checks the shape. Our own rules check the meaning.** A rule about one field on its own (e.g. the email ends in
   `@example.com`, via `Field(pattern=...)`) lives in the model. A rule that needs outside context (e.g. `joined_on` is not
   after `--run-date`) is our own plain Python check, run after the model, in `check_signups`. (Lab Step 12)
+- **Report every problem with its row. No traceback for a user's mistake.** A bad row is reported with its line and
+  the import carries on; at the end it exits `1` if any row was rejected, `0` if all were accepted. Only a file that
+  cannot be read at all (no file, wrong columns) stops everything with one plain sentence and exit `2`. (Lab Step 13)
 - **Never guess or silently fix messy input.** A value of the wrong shape (e.g. the group `"Gift Buyers"`) is refused
   with the model's reason, so bad data never slips in and the sender knows what to fix. (Learner's decision, Step 11 Modify)
 - **Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.** Only `csv_rows` knows the
