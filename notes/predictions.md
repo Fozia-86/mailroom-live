@@ -300,6 +300,19 @@ My prediction (before running): 1. rejected 2. email format wrong and consent is
 5. Exit codes: catching `FileNotFoundError` for a missing file, one plain sentence, `sys.exit(2)`. I predicted the sentence,
    no traceback, "read ... lines" never prints, exit code 2. Right: `No file at parcels.csv. Check the name and try again.`, exit code 2.
 
+### Step 13: my first prediction (before any code, and before reading lesson 14.6)
+
+Question: sort these five into "stop everything" and "report and carry on".
+- The file does not exist → Stop everything: Without a file, there is nothing to read or check at all.
+- The file has the wrong columns → Stop everything: If the columns don't match what we expect, the whole file structure
+  is wrong, so checking row by row makes no sense.
+- One row has a bad date → Report and carry on: Only that single row is broken; we should record the problem (row and
+  field) and keep checking the rest of the rows so the user gets all errors at once.
+- One row has a Gmail address → Report and carry on: It's a single-row rule violation, not a broken file. Report it and
+  continue checking the remaining rows.
+- An issue has two links → Report and carry on: When checking an issue, finding two links shouldn't stop the rest of the
+  checks (like footer or greeting); we want to report every problem in the issue at once.
+
 ### Step 13 Predict: stop everything (A) or report and carry on (B)?
 
 My prediction (before any code): 1. no file: A. 2. wrong columns: A. 3. a bad date in one row: B.
