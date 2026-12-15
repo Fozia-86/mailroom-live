@@ -284,3 +284,23 @@ My prediction (before running): 1. rejected 2. email format wrong and consent is
 - Real output: `rejected: Nadia (email: String should match pattern '@example\.com$')`; Maria and Ines still the only accepted rows.
 - 1 and 3 right. 2 half right: the email reason was right, but consent was filled in ("waitlist form"), and the reason shows
   only the FIRST field the model refused.
+
+## Step 13: One bad row, 999 good ones (lesson 14.6 Errors as design)
+
+### Tutor-style examples (parcel clerk)
+
+1. `raise ValueError(...)` in `check_weight(-40)`: I predicted `250`, then a ValueError stop. Right. But "the next parcel"
+   never printed: an uncaught `raise` stops the whole program, so Python never reached that line.
+2. `try` / `except ValueError as error`: I predicted "refused" for -40, then the next line prints. Right: real output
+   `refused: weight must be zero or more`, `the next parcel`; "parcel accepted" was skipped.
+3. Collect every problem in a list: I predicted 2 problems, P-102 weight -40 and P-103 city missing. Right:
+   `P-102 weight must be zero or more`, `P-103 city is missing`, `2 problems`.
+4. `except ValueError: pass` (a catch that hides the error): I predicted it shows 0 and no error. Right: `weight: 0`,
+   `postage: 0 rupees`. The refusal was thrown away and a made-up 0 went out silently.
+5. Exit codes: catching `FileNotFoundError` for a missing file, one plain sentence, `sys.exit(2)`. I predicted the sentence,
+   no traceback, "read ... lines" never prints, exit code 2. Right: `No file at parcels.csv. Check the name and try again.`, exit code 2.
+
+### Step 13 Predict: stop everything (A) or report and carry on (B)?
+
+My prediction (before any code): 1. no file: A. 2. wrong columns: A. 3. a bad date in one row: B.
+4. a Gmail address: B. 5. an issue with two links: B.

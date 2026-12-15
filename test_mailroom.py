@@ -4,11 +4,11 @@
 # A test passes if none of its asserts fail.
 
 from mailroom.subscribers import Subscriber, read_subscribers, parse_subscribers, count_emails, count_group, count_consent
-from mailroom.subscribers import count_joined_since, count_joined_between
+from mailroom.subscribers import count_joined_since, count_joined_between, csv_rows
 from mailroom.dates import next_send
 from mailroom.checks import check_subject, check_preview, check_link, check_footer, check_issue
 from mailroom.issue import Issue
-from mailroom.signups import SignupResult, check_signups
+from mailroom.signups import SignupResult, check_signups, describe_problem
 
 
 # Behavior 1
@@ -295,6 +295,15 @@ def test_a_lowercase_unsubscribe_line_has_no_problems() -> None:
 #
 # Behavior 16: `uv run mailroom check <a broken issue file>` prints each problem on its
 # own line (the same words check_issue gives back, in the same order), and `echo $?` prints `1`.
+#
+# Step 13 (the learner's cases 4 and 5):
+# `uv run mailroom import data/missing.csv` prints exactly one sentence, no traceback:
+#
+#   No file at data/missing.csv. Check the name and try again.
+#
+# and `echo $?` prints `2` (could not even start).
+# `uv run mailroom import data/new-signups.csv --run-date 2026-11-20` prints every problem with its line,
+# and `echo $?` prints `1` (problems found). A file where every row is accepted ends with `echo $?` printing `0`.
 
 
 # Step 9 Break it: a teammate passes the run date as the text "2026-11-20".
@@ -357,3 +366,39 @@ def test_someone_who_joined_on_the_run_date_is_accepted() -> None:
 def test_all_24_subscribers_still_read_with_no_refusals() -> None:
     subscribers: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
     assert len(subscribers) == 24, "every row in data/subscribers.csv is at @example.com, so none is refused"
+
+
+# Step 13: one bad row, 999 good ones. Report every problem with its line; stop only when the file cannot be read.
+# Cases and answers are the learner's own (cases 1 to 3; 4 and 5 need the command line, see the comments above).
+def test_new_signups_give_2_accepted_and_6_problems() -> None:
+    results: list[SignupResult] = check_signups(read_subscribers("data/new-signups.csv"), "2026-11-20")
+    accepted: list[SignupResult] = [result for result in results if result.accepted]
+    problems: list[SignupResult] = [result for result in results if not result.accepted]
+    assert len(accepted) == 2, "Maria and Ines are the 2 good subscribers"
+    assert len(problems) == 6, "every bad row is reported, not only the first"
+
+
+def test_each_problem_carries_its_line_in_the_file() -> None:
+    results: list[SignupResult] = check_signups(read_subscribers("data/new-signups.csv"), "2026-11-20")
+    lines: list[str] = [result.first_name + " " + str(result.line) for result in results if not result.accepted]
+    assert lines == ["Omar 3", "Lena 4", "Kofi 5", "Hana 6", "Sara 7", "Tom 8"], "line 1 is the header, Maria is line 2"
+
+
+def test_a_problem_line_names_the_line_the_person_and_the_field() -> None:
+    results: list[SignupResult] = check_signups(read_subscribers("data/new-signups.csv"), "2026-11-20")
+    omar: list[SignupResult] = [result for result in results if result.first_name == "Omar"]
+    text: str = describe_problem(omar[0])
+    assert text.startswith("line 3 Omar: email: value is not a valid email address"), "line, name, field, then the reason"
+
+
+def test_wrong_columns_stop_with_one_sentence() -> None:
+    text: str = (
+        "first_name,last_name,email,group,joined,consent\n"
+        + "Zara,Khan,zara.khan@example.com,tea-curious,2026-11-02,waitlist form\n"
+    )
+    message: str = "no error"
+    try:
+        csv_rows(text)
+    except ValueError as error:
+        message = str(error)
+    assert message == "wrong columns: expected first_name,last_name,email,group,joined_on,consent", "stop with one sentence"
