@@ -19,7 +19,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 
 ## 2. Where the learner is
 
-**Completed: up to and including lesson 14.2.** Update this line whenever the learner finishes a lesson.
+**Completed: up to and including lesson 14.3.** Update this line whenever the learner finishes a lesson.
 
 | Lesson | Title |
 | --- | --- |
@@ -37,9 +37,10 @@ The agent writes code; the learner reads, predicts, checks and directs.
 | 13.12 | Judgment |
 | 14.1 | Modules and packages (Chapter 14: Structuring Programs in the AI Era) |
 | 14.2 | Types you write down |
+| 14.3 | Classes and objects |
 
 Coming next (NOT yet learned):
-13.13 How today's tools realize it · Lab 13 · the rest of Chapter 14 (objects, data, async).
+13.13 How today's tools realize it · Lab 13 · the rest of Chapter 14 (data models, schemas, errors, JSON, async).
 
 ## 3. The concept boundary (most important rule)
 
@@ -187,11 +188,22 @@ No new Python features. This lesson is about **how much checking a piece of code
 - `TypeGuard`: a function that returns `bool` and also tells the type checker what type a value is when `True`
 - `cast`: tells the type checker "trust me, this value is this type" (it checks nothing when the code runs)
 
+### Learned in 14.3 (Classes and objects) (the learner said 14.3 is done; no PRIMM cycle on these yet in this repo)
+
+- A **class** is a blueprint; an **object** (instance) is one thing made from it: `class Subscriber:`
+- `__init__(self, ...)`: the setup method; it runs by itself when an object is made, e.g. `Issue(text)`
+- `self`: "this object". Inside the class, `self.subject` means this issue's subject
+- **Attributes**: data the object carries, read with a dot: `sub.email`, `sub.joined_on`
+- **Methods**: functions inside the class, called with a dot and `()`: `issue.personalize("Ayesha")`
+- `@property`: a method you read like an attribute, without `()`: `issue.links`
+- `@dataclass` writes `__init__` (and what `print()` shows) for you: `Subscriber(email='...', ...)`
+- A typo in an attribute name (`sub.join_on`) is caught by pyright before the code runs; a typo in a dict key (`row["join_on"]`) is not
+
 ### Not yet learned (teach first before using)
 
 Anything not listed above, including:
 `elif`, f-strings, other string methods (`.upper()`, `.replace()`, …), slicing, `isinstance()`, tuples, sets, `try`/`except`,
-the `csv` module, classes (other than `@dataclass`), `input()`, `is None`, `range()`,
+the `csv` module, inheritance, `input()`, `is None`, `range()`,
 `enumerate()`, list methods like `.append()`, `match`, async, external packages.
 
 When in doubt whether something was taught: **ask the learner**, don't assume.

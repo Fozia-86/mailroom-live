@@ -206,3 +206,12 @@ My prediction (before running):
   `ImportError: cannot import name 'next_send' from 'mailroom.subscribers'` (test_mailroom.py, line 7).
   Error type right; but not only the next_send tests broke: the import is at the top of the file, so no test ran at all.
 - Real output with the NEW imports (`from mailroom.dates import next_send`, in the tests and in commands.py): 42 passed, 0 failed.
+
+## Step 10: a subscriber is a thing (Subscriber dataclass, Issue class)
+
+Question: what will `print(subscriber)` show for Ayesha's row, once it is a `@dataclass` `Subscriber`?
+
+My prediction (before running):
+- Ab print(subscriber) chalega, toh dictionary ki curly brackets {...} khatam ho jayengi. Us ki jagah shuru mein
+  class ka naam Subscriber likha aayega aur round brackets (...) ke andar fields aur unki values dikhengi, jaise:
+  `Subscriber(email='...', first_name='...', ...)`
