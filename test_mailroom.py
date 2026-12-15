@@ -402,3 +402,17 @@ def test_wrong_columns_stop_with_one_sentence() -> None:
     except ValueError as error:
         message = str(error)
     assert message == "wrong columns: expected first_name,last_name,email,group,joined_on,consent", "stop with one sentence"
+
+
+# Step 13 Check found a crash: a row with too few columns raised IndexError and stopped the whole import.
+# The learner's decision: report that row with its line, and carry on. Cases and answers are the learner's own.
+# (By hand: `uv run mailroom import <this file>` shows no traceback, and `echo $?` prints `1`.)
+def test_a_row_with_too_few_columns_is_reported_and_the_next_row_is_still_checked() -> None:
+    text: str = (
+        "first_name,last_name,email,group,joined_on,consent\n"
+        + "Amir,Shah,amir.shah@example.com\n"
+        + "Zara,Khan,zara.khan@example.com,tea-curious,2026-11-02,waitlist form\n"
+    )
+    results: list[SignupResult] = check_signups(text, "2026-11-20")
+    assert describe_problem(results[0]) == "line 2 Amir: wrong number of columns: expected 6, found 3", "Amir's short row"
+    assert results[1].first_name == "Zara" and results[1].accepted, "Zara's good row after it is still checked"
