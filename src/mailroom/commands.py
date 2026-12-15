@@ -4,7 +4,9 @@ import sys
 from datetime import date
 
 from mailroom.subscribers import (
+    Subscriber,
     read_subscribers,
+    parse_subscribers,
     count_emails,
     count_group,
     count_consent,
@@ -12,7 +14,8 @@ from mailroom.subscribers import (
     count_joined_between,
 )
 from mailroom.dates import next_send
-from mailroom.issue import check_issue
+from mailroom.issue import Issue
+from mailroom.checks import check_issue
 
 
 def main() -> None:
@@ -40,20 +43,20 @@ def main() -> None:
     if command == "next-send":
         print("next send:", next_send(run_date))
     if command == "subscribers":
-        text: str = read_subscribers("data/subscribers.csv")
-        print(count_emails(text), "emails")
+        subscribers: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
+        print(count_emails(subscribers), "emails")
         groups: list[str] = ["daily-drinkers", "gift-buyers", "tea-curious"]
         for group in groups:
-            print(group + ":", count_group(text, group))
-        print("consent:", count_consent(text))
+            print(group + ":", count_group(subscribers, group))
+        print("consent:", count_consent(subscribers))
         if since_days:
             days: int = int(since_days)
-            print(count_joined_since(text, run_date, days), "joined in the last", days, "days")
+            print(count_joined_since(subscribers, run_date, days), "joined in the last", days, "days")
         if since:
-            print(count_joined_between(text, since, run_date), "joined since", since)
+            print(count_joined_between(subscribers, since, run_date), "joined since", since)
     if command == "check":
         issue_path: str = sys.argv[2]  # the word after "check": which issue file to check
-        problems: list[str] = check_issue(read_subscribers(issue_path))
+        problems: list[str] = check_issue(Issue(read_subscribers(issue_path)))
         if problems:  # [] counts as "no": an empty list means no problems
             for problem in problems:
                 print(problem)

@@ -3,11 +3,11 @@
 # pytest finds every function whose name starts with "test_" and runs it.
 # A test passes if none of its asserts fail.
 
-from mailroom.subscribers import read_subscribers, count_emails, count_group, count_consent
+from mailroom.subscribers import Subscriber, read_subscribers, parse_subscribers, count_emails, count_group, count_consent
 from mailroom.subscribers import count_joined_since, count_joined_between
 from mailroom.dates import next_send
-from mailroom.checks import check_subject, check_preview, check_link, check_footer
-from mailroom.issue import check_issue, Issue
+from mailroom.checks import check_subject, check_preview, check_link, check_footer, check_issue
+from mailroom.issue import Issue
 
 
 # Behavior 1
@@ -18,56 +18,56 @@ def test_reading_the_file_gives_back_text() -> None:
 
 # Behavior 2
 def test_the_file_has_24_emails() -> None:
-    subscribers: str = read_subscribers("data/subscribers.csv")
+    subscribers: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
     assert count_emails(subscribers) == 24, "there should be 24 emails"
 
 
 # Behavior 3
 def test_the_daily_drinkers_group_has_8_rows() -> None:
-    subscribers: str = read_subscribers("data/subscribers.csv")
+    subscribers: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
     assert count_group(subscribers, "daily-drinkers") == 8, "daily-drinkers should have 8 rows"
 
 
 # Behavior 5: the consent column is not empty
 def test_24_subscribers_gave_consent() -> None:
-    subscribers: str = read_subscribers("data/subscribers.csv")
+    subscribers: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
     assert count_consent(subscribers) == 24, "there should be 24 subscribers with consent"
 
 
 # Behavior 6
 def test_7_joined_in_the_30_days_before_2026_11_20() -> None:
-    subscribers: str = read_subscribers("data/subscribers.csv")
+    subscribers: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
     assert count_joined_since(subscribers, "2026-11-20", 30) == 7, "7 should have joined in the last 30 days"
 
 
 # Behavior 7: 2026-11-20 minus 30 days is 2026-10-21 (inclusive)
 def test_the_edge_day_counts() -> None:
     edge: str = "first_name,last_name,email,group,joined_on,consent\nSam,Lee,sam@example.com,tea-curious,2026-10-21,waitlist form\n"
-    assert count_joined_since(edge, "2026-11-20", 30) == 1, "a join on 2026-10-21 should count"
+    assert count_joined_since(parse_subscribers(edge), "2026-11-20", 30) == 1, "a join on 2026-10-21 should count"
 
 
 # Behavior 9: 2026-10-20 is 31 days before 2026-11-20
 def test_one_day_too_early_does_not_count() -> None:
     too_early: str = "first_name,last_name,email,group,joined_on,consent\nAli,Raza,ali@example.com,gift-buyers,2026-10-20,waitlist form\n"
-    assert count_joined_since(too_early, "2026-11-20", 30) == 0, "a join on 2026-10-20 should not count"
+    assert count_joined_since(parse_subscribers(too_early), "2026-11-20", 30) == 0, "a join on 2026-10-20 should not count"
 
 
 # Behavior 10: it belongs to a future run
 def test_a_join_after_the_run_date_does_not_count() -> None:
     too_late: str = "first_name,last_name,email,group,joined_on,consent\nMia,Chen,mia@example.com,daily-drinkers,2026-11-25,waitlist form\n"
-    assert count_joined_since(too_late, "2026-11-20", 30) == 0, "a join on 2026-11-25 should not count"
+    assert count_joined_since(parse_subscribers(too_late), "2026-11-20", 30) == 0, "a join on 2026-11-25 should not count"
 
 
 # Behavior 11
 def test_12_joined_from_2026_10_01_to_2026_11_20() -> None:
-    subscribers: str = read_subscribers("data/subscribers.csv")
+    subscribers: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
     assert count_joined_between(subscribers, "2026-10-01", "2026-11-20") == 12, "12 should have joined from 2026-10-01 to 2026-11-20"
 
 
 # Behavior 12: inclusive
 def test_the_since_day_itself_counts() -> None:
     since_edge: str = "first_name,last_name,email,group,joined_on,consent\nZara,Ahmed,zara@example.com,tea-curious,2026-10-01,waitlist form\n"
-    assert count_joined_between(since_edge, "2026-10-01", "2026-11-20") == 1, "a join on 2026-10-01 should count"
+    assert count_joined_between(parse_subscribers(since_edge), "2026-10-01", "2026-11-20") == 1, "a join on 2026-10-01 should count"
 
 
 # Behavior 8
@@ -81,56 +81,56 @@ def test_the_next_send_is_the_first_monday_of_next_month() -> None:
 # The learner decided these cases and their answers. Never change an answer to make a test pass.
 def test_a_normal_subject_has_no_problems() -> None:
     issue: str = "Subject: The Steep Club opens Monday\nPreview: Your monthly tea box.\n"
-    assert check_subject(issue) == [], "a normal subject should have no problems"
+    assert check_subject(Issue(issue)) == [], "a normal subject should have no problems"
 
 
 def test_a_50_character_subject_has_no_problems() -> None:
     issue: str = "Subject: Your Steep Club box ships on Monday with new teas.\nPreview: Your monthly tea box.\n"
-    assert check_subject(issue) == [], "50 characters is allowed"
+    assert check_subject(Issue(issue)) == [], "50 characters is allowed"
 
 
 def test_a_51_character_subject_is_too_long() -> None:
     issue: str = "Subject: Your Steep Club box ships on Monday with fresh teas\nPreview: Your monthly tea box.\n"
-    assert check_subject(issue) == ["too long"], "51 characters is one too many"
+    assert check_subject(Issue(issue)) == ["too long"], "51 characters is one too many"
 
 
 # We count with len(), not by what a reader sees: a skin-tone emoji like 👍🏽 is a thumb plus a
 # skin-tone dot, so it counts as 2. This subject looks like 49 characters but len() counts 51.
 def test_a_skin_tone_emoji_counts_as_two_characters() -> None:
     issue: str = "Subject: 👍🏽 Your Steep Club box ships on Monday, new teas 👋🏽\nPreview: Your monthly tea box.\n"
-    assert check_subject(issue) == ["too long"], "each skin-tone emoji counts as 2, so this is 51"
+    assert check_subject(Issue(issue)) == ["too long"], "each skin-tone emoji counts as 2, so this is 51"
 
 
 def test_an_empty_subject_is_empty() -> None:
     issue: str = "Subject:\nPreview: Your monthly tea box.\n"
-    assert check_subject(issue) == ["empty"], "a subject with nothing in it is empty"
+    assert check_subject(Issue(issue)) == ["empty"], "a subject with nothing in it is empty"
 
 
 def test_a_subject_of_only_spaces_is_empty() -> None:
     issue: str = "Subject:     \nPreview: Your monthly tea box.\n"
-    assert check_subject(issue) == ["empty"], "a subject of only spaces counts as empty"
+    assert check_subject(Issue(issue)) == ["empty"], "a subject of only spaces counts as empty"
 
 
 def test_no_subject_line_is_missing() -> None:
     issue: str = "Preview: Your monthly tea box.\n\nHi {{first_name}},\n"
-    assert check_subject(issue) == ["missing"], "an issue with no Subject line is missing its subject"
+    assert check_subject(Issue(issue)) == ["missing"], "an issue with no Subject line is missing its subject"
 
 
 # Step 5 Modify: two more learner-decided cases
 def test_a_lowercase_subject_label_has_no_problems() -> None:
     issue: str = "subject: Tea time\nPreview: Your monthly tea box.\n"
-    assert check_subject(issue) == [], "a lowercase 'subject:' label should have no problems"
+    assert check_subject(Issue(issue)) == [], "a lowercase 'subject:' label should have no problems"
 
 
 def test_a_short_subject_with_extra_spaces_has_no_problems() -> None:
     issue: str = "Subject: Tea time \nPreview: Your monthly tea box.\n"
-    assert check_subject(issue) == [], "extra spaces around a short subject should have no problems"
+    assert check_subject(Issue(issue)) == [], "extra spaces around a short subject should have no problems"
 
 
 # Step 5 Modify 2: learner's decision: an all-capitals "SUBJECT:" label is allowed
 def test_an_all_capitals_subject_label_has_no_problems() -> None:
     issue: str = "SUBJECT: Tea time\nPreview: Your monthly tea box.\n"
-    assert check_subject(issue) == [], "an all-capitals 'SUBJECT:' label should have no problems"
+    assert check_subject(Issue(issue)) == [], "an all-capitals 'SUBJECT:' label should have no problems"
 
 
 # Behavior 14: check_issue(issue_text) checks every rule in docs/email-rules.md and gives back
@@ -156,110 +156,110 @@ def make_issue(preview: str, greeting: str, links: str, footer: str) -> str:
 
 def test_issue_01_has_no_problems() -> None:
     issue: str = read_subscribers("issues/issue-01.md")  # read_subscribers reads any file as text
-    assert check_issue(issue) == [], "issue-01.md follows every rule"
+    assert check_issue(Issue(issue)) == [], "issue-01.md follows every rule"
 
 
 def test_a_90_character_preview_has_no_problems() -> None:
     preview: str = "Preview: Your monthly tea box, chosen by our blenders. Founding members get the first box for free."
-    assert check_issue(make_issue(preview, GREETING, ONE_LINK, FOOTER)) == [], "90 characters is allowed"
+    assert check_issue(Issue(make_issue(preview, GREETING, ONE_LINK, FOOTER))) == [], "90 characters is allowed"
 
 
 def test_a_91_character_preview_is_too_long() -> None:
     preview: str = "Preview: Your monthly tea box, chosen by our blenders. Founding members get the first box for free!!"
-    assert check_issue(make_issue(preview, GREETING, ONE_LINK, FOOTER)) == ["line 2: preview too long"], "91 is one too many"
+    assert check_issue(Issue(make_issue(preview, GREETING, ONE_LINK, FOOTER))) == ["line 2: preview too long"], "91 is one too many"
 
 
 def test_no_first_name_is_a_missing_greeting() -> None:
     issue: str = make_issue(PREVIEW, "Hi there,", ONE_LINK, FOOTER)
-    assert check_issue(issue) == ["missing greeting"], "the greeting must use {{first_name}}"
+    assert check_issue(Issue(issue)) == ["missing greeting"], "the greeting must use {{first_name}}"
 
 
 def test_two_links_are_too_many() -> None:
     links: str = ONE_LINK + " or [see the teas](https://kettlebird.example/teas)"  # two links on one line
-    assert check_issue(make_issue(PREVIEW, GREETING, links, FOOTER)) == ["line 6: too many links"], "exactly one link"
+    assert check_issue(Issue(make_issue(PREVIEW, GREETING, links, FOOTER))) == ["line 6: too many links"], "exactly one link"
 
 
 def test_no_link_at_all_is_no_link() -> None:
     issue: str = make_issue(PREVIEW, GREETING, "Visit our shop soon.", FOOTER)
-    assert check_issue(issue) == ["no link"], "exactly one link: zero is not enough"
+    assert check_issue(Issue(issue)) == ["no link"], "exactly one link: zero is not enough"
 
 
 def test_no_footer_is_a_missing_footer() -> None:
-    assert check_issue(make_issue(PREVIEW, GREETING, ONE_LINK, "")) == ["missing footer"], "the footer is required"
+    assert check_issue(Issue(make_issue(PREVIEW, GREETING, ONE_LINK, ""))) == ["missing footer"], "the footer is required"
 
 
 def test_no_greeting_and_no_link_are_two_problems() -> None:
     issue: str = make_issue(PREVIEW, "Hello,", "Visit our shop soon.", FOOTER)
-    assert check_issue(issue) == ["missing greeting", "no link"], "both problems, in rule order"
+    assert check_issue(Issue(issue)) == ["missing greeting", "no link"], "both problems, in rule order"
 
 
 # Step 6 extras: three more learner-chosen cases
 def test_an_empty_preview_is_empty() -> None:
-    assert check_issue(make_issue("Preview:", GREETING, ONE_LINK, FOOTER)) == ["line 2: preview empty"], "nothing after Preview:"
+    assert check_issue(Issue(make_issue("Preview:", GREETING, ONE_LINK, FOOTER))) == ["line 2: preview empty"], "nothing after Preview:"
 
 
 def test_no_preview_line_is_missing() -> None:
-    assert check_issue(make_issue("", GREETING, ONE_LINK, FOOTER)) == ["preview missing"], "no line starts Preview:"
+    assert check_issue(Issue(make_issue("", GREETING, ONE_LINK, FOOTER))) == ["preview missing"], "no line starts Preview:"
 
 
 def test_only_one_footer_line_is_a_missing_footer() -> None:
     footer: str = "You're getting this because you joined the Kettlebird Tea waitlist."
-    assert check_issue(make_issue(PREVIEW, GREETING, ONE_LINK, footer)) == ["missing footer"], "both lines needed"
+    assert check_issue(Issue(make_issue(PREVIEW, GREETING, ONE_LINK, footer))) == ["missing footer"], "both lines needed"
 
 
 # Step 6 Modify: problems on a real line show its number (counting from 1); missing things have no number
 def test_a_too_long_subject_shows_line_1() -> None:
     long_subject: str = "Subject: Your Steep Club box ships on Monday with fresh teas"  # 51 characters after "Subject:"
     issue: str = long_subject + "\n" + PREVIEW + "\n\n" + GREETING + "\n\n" + ONE_LINK + "\n\n" + SIGN_OFF + "\n\n" + FOOTER + "\n"
-    assert check_issue(issue) == ["line 1: subject too long"], "the Subject line is line 1"
+    assert check_issue(Issue(issue)) == ["line 1: subject too long"], "the Subject line is line 1"
 
 
 # Bug fix: preview label should be case-insensitive, like subject
 def test_a_lowercase_preview_label_has_no_problems() -> None:
     issue: str = "Subject: Tea time\npreview: Your monthly tea box.\n"
-    assert check_preview(issue) == [], "a lowercase 'preview:' label should have no problems"
+    assert check_preview(Issue(issue)) == [], "a lowercase 'preview:' label should have no problems"
 
 
 def test_an_all_capitals_preview_label_has_no_problems() -> None:
     issue: str = "Subject: Tea time\nPREVIEW: Your monthly tea box.\n"
-    assert check_preview(issue) == [], "an all-capitals 'PREVIEW:' label should have no problems"
+    assert check_preview(Issue(issue)) == [], "an all-capitals 'PREVIEW:' label should have no problems"
 
 
 def test_a_mixed_case_preview_label_has_no_problems() -> None:
     issue: str = "Subject: Tea time\npReViEw: Your monthly tea box.\n"
-    assert check_preview(issue) == [], "a mixed-case 'pReViEw:' label should have no problems"
+    assert check_preview(Issue(issue)) == [], "a mixed-case 'pReViEw:' label should have no problems"
 
 
 # Bug fix: check_link should count plain URLs, not only Markdown links
 def test_a_plain_https_url_counts_as_one_link() -> None:
     issue: str = "Check out https://kettlebird.example/steep-club for details.\n"
-    assert check_link(issue) == [], "a plain https:// URL is one link, so no problem"
+    assert check_link(Issue(issue)) == [], "a plain https:// URL is one link, so no problem"
 
 
 def test_a_plain_http_url_counts_as_one_link() -> None:
     issue: str = "Check out http://kettlebird.example/steep-club for details.\n"
-    assert check_link(issue) == [], "a plain http:// URL is one link, so no problem"
+    assert check_link(Issue(issue)) == [], "a plain http:// URL is one link, so no problem"
 
 
 def test_a_markdown_link_plus_a_plain_url_is_too_many() -> None:
     issue: str = "[Join](https://kettlebird.example/steep-club) or visit https://kettlebird.example/blog\n"
-    assert check_link(issue) == ["too many links"], "a Markdown link plus a plain URL is two links"
+    assert check_link(Issue(issue)) == ["too many links"], "a Markdown link plus a plain URL is two links"
 
 
 def test_two_plain_urls_is_too_many() -> None:
     issue: str = "Visit https://kettlebird.example/steep-club and https://kettlebird.example/blog\n"
-    assert check_link(issue) == ["too many links"], "two plain URLs is two links"
+    assert check_link(Issue(issue)) == ["too many links"], "two plain URLs is two links"
 
 
 # Learner's decision (hidden choice #11): the footer is case-insensitive, like Subject and Preview
 def test_a_lowercase_footer_line_has_no_problems() -> None:
     footer: str = "you're getting this because you joined the Kettlebird Tea waitlist.\nUnsubscribe: {{unsubscribe_url}}\n"
-    assert check_footer(footer) == [], "a lowercase 'you're getting this because' line is a valid footer line"
+    assert check_footer(Issue(footer)) == [], "a lowercase 'you're getting this because' line is a valid footer line"
 
 
 def test_a_lowercase_unsubscribe_line_has_no_problems() -> None:
     footer: str = "You're getting this because you joined the Kettlebird Tea waitlist.\nunsubscribe: {{unsubscribe_url}}\n"
-    assert check_footer(footer) == [], "a lowercase 'unsubscribe:' line is a valid footer line"
+    assert check_footer(Issue(footer)) == [], "a lowercase 'unsubscribe:' line is a valid footer line"
 
 
 # Behaviors still checked by hand (they need the command line, not a function):
@@ -299,7 +299,7 @@ def test_a_lowercase_unsubscribe_line_has_no_problems() -> None:
 # Step 9 Break it: a teammate passes the run date as the text "2026-11-20".
 # Expected answer 7 is the learner's own answer from Behavior 6.
 def test_the_run_date_given_as_text() -> None:
-    subscribers: str = read_subscribers("data/subscribers.csv")
+    subscribers: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
     assert count_joined_since(subscribers, "2026-11-20", 30) == 7, "7 should have joined in the last 30 days"
 
 

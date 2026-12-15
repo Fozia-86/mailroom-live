@@ -260,10 +260,10 @@ Rules for the agent:
 
   | Module | Its one job |
   | --- | --- |
-  | `subscribers.py` | read a file, count subscribers, who joined when (`read_subscribers`, `count_*`) |
+  | `subscribers.py` | the `Subscriber` dataclass; read a file, turn CSV text into `list[Subscriber]` (`parse_subscribers`), count subscribers, who joined when (`count_*`) |
   | `dates.py` | work out when the newsletter is sent (`next_send`) |
-  | `checks.py` | one check per rule in `docs/email-rules.md` (`check_subject`, `check_preview`, …) |
-  | `issue.py` | check a whole issue with every rule, in order, with line numbers (`check_issue`) |
+  | `issue.py` | the `Issue` class: one issue split once into `subject`, `preview`, `body`, with `links` and `personalize(first_name)` |
+  | `checks.py` | one check per rule in `docs/email-rules.md` (`check_subject`, …), each taking an `Issue`, and `check_issue`, which runs them all in order with line numbers (imports go one way: `checks` → `issue`) |
   | `commands.py` | the front door: reads the command line, reads today's date, prints, exits |
 
   Every other module gives values back with `return` and never prints. New code goes in the module
@@ -281,7 +281,9 @@ Rules for the agent:
 - **Never read today's date inside the logic. Pass the run date in.** Functions take the run date
   as a parameter. Only the commands module (`main()` in `src/mailroom/commands.py`)
   may read today's date, and only when `--run-date` is left out.
-- Keep it simple: plain functions, lists and dicts. No classes or libraries until taught.
+- **Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.** Only `parse_subscribers` knows the
+  CSV column numbers; only `Issue` splits the issue text. (Lab Step 10)
+- Keep it simple: plain functions, lists, dicts and the two classes above. No other classes or libraries until taught.
 - The learner writes predictions in `notes/predictions.md` before any code, and keeps a concept recap in `notes/concepts.md`.
 
 Commands:

@@ -23,59 +23,67 @@ def read_subscribers(path: str) -> str:
     return text
 
 
-def count_emails(text: str) -> int:
-    """Promise: count the subscriber rows (one email per row, header not counted)."""
-    count: int = 0
-    for line in text.splitlines():
-        if line:  # skip empty lines ("" counts as "no")
-            count += 1
-    return count - 1  # the first line is the header, not an email
-
-
-def count_group(text: str, group: str) -> int:
-    """Promise: count the rows whose group column equals `group`."""
-    count: int = 0
+def parse_subscribers(text: str) -> list[Subscriber]:
+    """Promise: turn the CSV text into one Subscriber per row; the header line and empty lines are skipped.
+    This is the ONLY place that knows which column number holds which field."""
+    subscribers: list[Subscriber] = []
     for line in text.splitlines():
         columns: list[str] = line.split(",")
-        if columns[3] == group:  # column 3 is "group"
+        if line and not columns[0] == "first_name":  # skip empty lines and the header line
+            subscriber: Subscriber = Subscriber(
+                first_name=columns[0],
+                last_name=columns[1],
+                email=columns[2],
+                group=columns[3],
+                joined_on=columns[4],
+                consent=columns[5],
+            )
+            subscribers = subscribers + [subscriber]
+    return subscribers
+
+
+def count_emails(subscribers: list[Subscriber]) -> int:
+    """Promise: how many subscribers there are (one email each)."""
+    return len(subscribers)
+
+
+def count_group(subscribers: list[Subscriber], group: str) -> int:
+    """Promise: count the subscribers whose group equals `group`."""
+    count: int = 0
+    for subscriber in subscribers:
+        if subscriber.group == group:
             count += 1
     return count
 
 
-def count_consent(text: str) -> int:
-    """Promise: count the subscriber rows whose consent column is not empty (header not counted)."""
+def count_consent(subscribers: list[Subscriber]) -> int:
+    """Promise: count the subscribers whose consent is not empty."""
     count: int = 0
-    for line in text.splitlines():
-        columns: list[str] = line.split(",")
-        if line and columns[5]:  # column 5 is "consent"; "" counts as "no"
+    for subscriber in subscribers:
+        if subscriber.consent:  # "" counts as "no"
             count += 1
-    return count - 1  # the header's consent column says "consent", so it was counted once
+    return count
 
 
-def count_joined_since(text: str, run_date: str, days: int) -> int:
-    """Promise: count the rows that joined from `days` days before `run_date` up to `run_date`, both ends counted."""
+def count_joined_since(subscribers: list[Subscriber], run_date: str, days: int) -> int:
+    """Promise: count the subscribers who joined from `days` days before `run_date` up to `run_date`, both ends counted."""
     run: date = date.fromisoformat(run_date)
     cutoff: date = run - timedelta(days=days)  # 2026-11-20 - 30 days = 2026-10-21
     count: int = 0
-    for line in text.splitlines():
-        columns: list[str] = line.split(",")
-        if line and not columns[4] == "joined_on":  # column 4 is "joined_on"; skip the header
-            joined: date = date.fromisoformat(columns[4])
-            if cutoff <= joined and joined <= run:
-                count += 1
+    for subscriber in subscribers:
+        joined: date = date.fromisoformat(subscriber.joined_on)
+        if cutoff <= joined and joined <= run:
+            count += 1
     return count
 
 
-def count_joined_between(text: str, since_date: str, run_date: str) -> int:
-    """Promise: count the rows that joined from `since_date` up to `run_date`, both ends counted."""
+def count_joined_between(subscribers: list[Subscriber], since_date: str, run_date: str) -> int:
+    """Promise: count the subscribers who joined from `since_date` up to `run_date`, both ends counted."""
     since: date = date.fromisoformat(since_date)
     run: date = date.fromisoformat(run_date)
     count: int = 0
-    for line in text.splitlines():
-        columns: list[str] = line.split(",")
-        if line and not columns[4] == "joined_on":  # column 4 is "joined_on"; skip the header
-            joined: date = date.fromisoformat(columns[4])
-            if since <= joined and joined <= run:
-                count += 1
+    for subscriber in subscribers:
+        joined: date = date.fromisoformat(subscriber.joined_on)
+        if since <= joined and joined <= run:
+            count += 1
     return count
-
