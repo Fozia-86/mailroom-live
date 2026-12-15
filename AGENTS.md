@@ -19,7 +19,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 
 ## 2. Where the learner is
 
-**Completed: up to and including lesson 14.5.** Update this line whenever the learner finishes a lesson.
+**Completed: up to and including lesson 14.6.** Update this line whenever the learner finishes a lesson.
 
 | Lesson | Title |
 | --- | --- |
@@ -40,9 +40,10 @@ The agent writes code; the learner reads, predicts, checks and directs.
 | 14.3 | Classes and objects |
 | 14.4 | Data models and schemas |
 | 14.5 | What a schema lets through |
+| 14.6 | Errors as design |
 
 Coming next (NOT yet learned):
-13.13 How today's tools realize it · Lab 13 · the rest of Chapter 14 (errors as design, JSON, async).
+13.13 How today's tools realize it · Lab 13 · the rest of Chapter 14 (JSON and REST APIs, async, SDK code).
 
 ## 3. The concept boundary (most important rule)
 
@@ -222,10 +223,22 @@ No new Python features. This lesson is about **how much checking a piece of code
 - A schema checks **one record's shape**, not its meaning. Rules that need outside context or other data
   (e.g. comparing `joined_on` with `--run-date`) are written as plain Python checks **after** the model
 
+### Learned in 14.6 (Errors as design) (the learner read it 2026-12-15 but said the concepts are not fully clear yet: teach each one tutor-style, with a mailroom analogy and a tiny example, before using it)
+
+- `raise ValueError("message")`: stop the function right there, with a note that says what is wrong; the lines after it never run
+- `try:` / `except ValueError as error:`: catch one named kind of error, then decide what to do (report it and carry on);
+  catching an error does not fix it. `str(error)` gives the note's text
+- A program ends with an **exit code**: `0` = finished fine, any other number = failed. Whatever started the run reads it
+- **Collect, don't stop at the first:** in a batch, check every row, add each problem to a list (with its row and what to fix),
+  then report them all at once
+- A bare `except:` (catches everything) and an `except` whose block is only `pass` ("do nothing") hide bugs: question them
+- Operating rule: refuse bad data loudly at the edge, before anything is calculated from it; collect every problem in one
+  report for whoever owns the data, each with its line and what to fix; never let a catch block turn an error into a default value
+
 ### Not yet learned (teach first before using)
 
 Anything not listed above, including:
-`elif`, f-strings, other string methods (`.upper()`, …), slicing, `isinstance()`, tuples, sets, `try`/`except` (other than catching `ValidationError`),
+`elif`, f-strings, other string methods (`.upper()`, …), slicing, `isinstance()`, tuples, sets, `try`/`except` (other than catching one named error such as `ValidationError` or `ValueError`),
 the `csv` module, inheritance, `input()`, `is None`, `range()`,
 `enumerate()`, list methods like `.append()`, `match`, async, external packages (other than `pydantic`).
 
