@@ -273,7 +273,8 @@ Rules for the agent:
 
   | Module | Its one job |
   | --- | --- |
-  | `subscribers.py` | the `Subscriber` dataclass; read a file, turn CSV text into `list[Subscriber]` (`parse_subscribers`), count subscribers, who joined when (`count_*`) |
+  | `subscribers.py` | the `Subscriber` model (Pydantic); read a file, CSV text into rows (`csv_rows`) and into `list[Subscriber]` (`parse_subscribers`), count subscribers, who joined when (`count_*`) |
+  | `signups.py` | check new sign-ups row by row through the model: accepted, or rejected with the reason (`check_signups`) |
   | `dates.py` | work out when the newsletter is sent (`next_send`) |
   | `issue.py` | the `Issue` class: one issue split once into `subject`, `preview`, `body`, with `links` and `personalize(first_name)` |
   | `checks.py` | one check per rule in `docs/email-rules.md` (`check_subject`, …), each taking an `Issue`, and `check_issue`, which runs them all in order with line numbers (imports go one way: `checks` → `issue`) |
@@ -290,19 +291,23 @@ Rules for the agent:
 - Subject and preview length count what Python's `len()` counts (code points), not what the eye sees:
   `"👍🏽 Thanks for joining"` is 21 by `len()`, although it looks like 20 characters.
 - Money is stored as **whole cents in `int`** (e.g. $48.25 → `4825`). Convert to dollars only when printing.
-- Dates are stored as year-first text (`"2027-03-05"`) and turned into `date` values with `date.fromisoformat()` when the logic needs them.
+- Dates arrive as year-first text (`"2027-03-05"`). A subscriber's `joined_on` is a `date` field: the `Subscriber` model
+  checks and turns it into a `date` **once, at the edge**, and refuses text that is not a real date. Other date text
+  (like `--run-date`) is turned into a `date` with `date.fromisoformat()` when the logic needs it. (Lab Step 11)
 - **Never read today's date inside the logic. Pass the run date in.** Functions take the run date
   as a parameter. Only the commands module (`main()` in `src/mailroom/commands.py`)
   may read today's date, and only when `--run-date` is left out.
-- **Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.** Only `parse_subscribers` knows the
+- **Data from outside goes through the model before any code uses it.** Every CSV row becomes a `Subscriber`
+  (a Pydantic model) first; a row of the wrong shape is refused, never used. (Lab Step 11)
+- **Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.** Only `csv_rows` knows the
   CSV column numbers; only `Issue` splits the issue text. (Lab Step 10)
-- Keep it simple: plain functions, lists, dicts and the two classes above. No other classes or libraries until taught.
+- Keep it simple: plain functions, lists, dicts and the classes above. No other classes or libraries until taught (`pydantic` is the only outside package).
 - The learner writes predictions in `notes/predictions.md` before any code, and keeps a concept recap in `notes/concepts.md`.
 
 Commands:
 
 ```bash
-uv run mailroom subscribers                 # run a command: subscribers, next-send, check <issue file>
+uv run mailroom subscribers                 # run a command: subscribers, next-send, check <issue file>, import <signups file>
 uv run pytest                               # tests: must all pass before any commit
 uv run pyright                              # type check: must show 0 errors before any commit
 ```

@@ -250,3 +250,8 @@ My prediction (before running):
 My prediction (before running): `tea-curious`, then `refused, problems: 1`; "made it" does not print, because
 "Gift Buyers" fails the Literal check and jumps straight to the except block.
 - Real output: `tea-curious`, `refused, problems: 1`. 3 out of 3 right.
+- Real output of `uv run mailroom import data/new-signups.csv`:
+  accepted: Maria, Sara, Tom, Ines.
+  rejected: Omar (email: ... must have an @-sign), Lena (consent: at least 1 character),
+  Kofi (group: Input should be 'tea-curious', 'gift-buyers' or 'daily-drinkers'),
+  Hana (joined_on: Input should be a valid date ...).

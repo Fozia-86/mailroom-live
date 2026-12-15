@@ -1,19 +1,21 @@
 # subscribers.py: reading files, counting subscribers, and who joined when
 
-from dataclasses import dataclass
 from datetime import date, timedelta
+from typing import Literal
+
+from pydantic import BaseModel, EmailStr, Field
 
 
-@dataclass(frozen=True)
-class Subscriber:
-    """One subscriber: one row of data/subscribers.csv, with a named field for each column."""
+class Subscriber(BaseModel):
+    """One subscriber: one row of a subscribers CSV. The model checks every field's shape when it is made,
+    so data from outside must become a Subscriber before any other code uses it."""
 
     first_name: str
     last_name: str
-    email: str
-    group: str
-    joined_on: str  # year-first text, e.g. "2026-09-14"
-    consent: str  # "" means no consent
+    email: EmailStr  # must look like an email address
+    group: Literal["tea-curious", "gift-buyers", "daily-drinkers"]  # only our three groups, spelled exactly
+    joined_on: date  # the text "2026-11-02" becomes a date once, here; "21/10/2026" is refused
+    consent: str = Field(min_length=1)  # not empty
 
     @property
     def full_name(self) -> str:
@@ -28,23 +30,29 @@ def read_subscribers(path: str) -> str:
     return text
 
 
-def parse_subscribers(text: str) -> list[Subscriber]:
-    """Promise: turn the CSV text into one Subscriber per row; the header line and empty lines are skipped.
+def csv_rows(text: str) -> list[dict[str, str]]:
+    """Promise: one dict per data row of the CSV text, keyed by column name; the header line and empty lines are skipped.
     This is the ONLY place that knows which column number holds which field."""
-    subscribers: list[Subscriber] = []
+    rows: list[dict[str, str]] = []
     for line in text.splitlines():
         columns: list[str] = line.split(",")
         if line and not columns[0] == "first_name":  # skip empty lines and the header line
-            subscriber: Subscriber = Subscriber(
-                first_name=columns[0],
-                last_name=columns[1],
-                email=columns[2],
-                group=columns[3],
-                joined_on=columns[4],
-                consent=columns[5],
-            )
-            subscribers = subscribers + [subscriber]
-    return subscribers
+            row: dict[str, str] = {
+                "first_name": columns[0],
+                "last_name": columns[1],
+                "email": columns[2],
+                "group": columns[3],
+                "joined_on": columns[4],
+                "consent": columns[5],
+            }
+            rows = rows + [row]
+    return rows
+
+
+def parse_subscribers(text: str) -> list[Subscriber]:
+    """Promise: turn the CSV text into one Subscriber per row, each checked by the model.
+    A row of the wrong shape raises ValidationError (use check_signups in signups.py to report bad rows instead)."""
+    return [Subscriber.model_validate(row) for row in csv_rows(text)]
 
 
 def count_emails(subscribers: list[Subscriber]) -> int:
@@ -76,8 +84,7 @@ def count_joined_since(subscribers: list[Subscriber], run_date: str, days: int) 
     cutoff: date = run - timedelta(days=days)  # 2026-11-20 - 30 days = 2026-10-21
     count: int = 0
     for subscriber in subscribers:
-        joined: date = date.fromisoformat(subscriber.joined_on)
-        if cutoff <= joined and joined <= run:
+        if cutoff <= subscriber.joined_on and subscriber.joined_on <= run:
             count += 1
     return count
 
@@ -88,7 +95,6 @@ def count_joined_between(subscribers: list[Subscriber], since_date: str, run_dat
     run: date = date.fromisoformat(run_date)
     count: int = 0
     for subscriber in subscribers:
-        joined: date = date.fromisoformat(subscriber.joined_on)
-        if since <= joined and joined <= run:
+        if since <= subscriber.joined_on and subscriber.joined_on <= run:
             count += 1
     return count

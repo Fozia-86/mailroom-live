@@ -16,10 +16,11 @@ from mailroom.subscribers import (
 from mailroom.dates import next_send
 from mailroom.issue import Issue
 from mailroom.checks import check_issue
+from mailroom.signups import check_signups
 
 
 def main() -> None:
-    """Promise: run the command typed after `uv run mailroom`: subscribers, next-send or check."""
+    """Promise: run the command typed after `uv run mailroom`: subscribers, next-send, check or import."""
     command: str = sys.argv[1]  # "subscribers", "next-send" or "check"
 
     # Read the optional words: --run-date 2026-11-20, --since-days 30, --since 2026-10-01
@@ -54,6 +55,13 @@ def main() -> None:
             print(count_joined_since(subscribers, run_date, days), "joined in the last", days, "days")
         if since:
             print(count_joined_between(subscribers, since, run_date), "joined since", since)
+    if command == "import":
+        signups_path: str = sys.argv[2]  # the word after "import": which sign-up file to check
+        for result in check_signups(read_subscribers(signups_path)):
+            if result.accepted:
+                print("accepted:", result.first_name)
+            else:
+                print("rejected:", result.first_name, "(" + result.reason + ")")
     if command == "check":
         issue_path: str = sys.argv[2]  # the word after "check": which issue file to check
         problems: list[str] = check_issue(Issue(read_subscribers(issue_path)))
