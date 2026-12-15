@@ -15,6 +15,11 @@ class Subscriber:
     joined_on: str  # year-first text, e.g. "2026-09-14"
     consent: str  # "" means no consent
 
+    @property
+    def full_name(self) -> str:
+        """Promise: the first name, one space, then the last name, e.g. "Ayesha Khan"."""
+        return self.first_name + " " + self.last_name
+
 
 def read_subscribers(path: str) -> str:
     """Promise: give back the whole file at `path` as one piece of text."""
