@@ -26,17 +26,20 @@ def check_signups(text: str, run_date: str) -> list[SignupResult]:
     run: date = date.fromisoformat(run_date)
     results: list[SignupResult] = []
     for row in csv_rows(text):
-        try:
-            subscriber: Subscriber = Subscriber.model_validate(row)
-            if subscriber.joined_on > run:  # our own rule: the model cannot know the run date
-                results = results + [SignupResult(int(row["line"]), subscriber.first_name, False, "joined_on: after the run date " + run_date)]
-            else:
-                results = results + [SignupResult(int(row["line"]), subscriber.first_name, True, "")]
-        except ValidationError as error:
-            first_problem = error.errors()[0]  # the first field the model refused
-            field: str = str(first_problem["loc"][0])  # which field, e.g. "email"
-            reason: str = field + ": " + first_problem["msg"]  # the model's own words
-            results = results + [SignupResult(int(row["line"]), row["first_name"], False, reason)]
+        if row.get("problem"):  # csv_rows could not split this row into 6 columns: report it, carry on
+            results = results + [SignupResult(int(row["line"]), row["first_name"], False, row["problem"])]
+        else:
+            try:
+                subscriber: Subscriber = Subscriber.model_validate(row)
+                if subscriber.joined_on > run:  # our own rule: the model cannot know the run date
+                    results = results + [SignupResult(int(row["line"]), subscriber.first_name, False, "joined_on: after the run date " + run_date)]
+                else:
+                    results = results + [SignupResult(int(row["line"]), subscriber.first_name, True, "")]
+            except ValidationError as error:
+                first_problem = error.errors()[0]  # the first field the model refused
+                field: str = str(first_problem["loc"][0])  # which field, e.g. "email"
+                reason: str = field + ": " + first_problem["msg"]  # the model's own words
+                results = results + [SignupResult(int(row["line"]), row["first_name"], False, reason)]
     return results
 
 

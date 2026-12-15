@@ -35,7 +35,9 @@ COLUMNS: str = "first_name,last_name,email,group,joined_on,consent"  # the heade
 
 def csv_rows(text: str) -> list[dict[str, str]]:
     """Promise: one dict per data row of the CSV text, keyed by column name, plus "line": the row's line number in the file
-    (the header is line 1). Empty lines are skipped. If the header is not exactly COLUMNS, nothing can be read, so it
+    (the header is line 1). Empty lines are skipped. A row without exactly 6 columns gives only "line", "first_name"
+    and "problem" (e.g. "wrong number of columns: expected 6, found 3"), so the caller can report it and carry on.
+    If the header is not exactly COLUMNS, nothing can be read, so it
     raises ValueError("wrong columns: expected ...").
     This is the ONLY place that knows which column number holds which field."""
     rows: list[dict[str, str]] = []
@@ -47,7 +49,14 @@ def csv_rows(text: str) -> list[dict[str, str]]:
                 raise ValueError("wrong columns: expected " + COLUMNS)
         else:
             columns: list[str] = line.split(",")
-            if line:  # skip empty lines
+            if line and not len(columns) == 6:  # a short (or long) row: report it with its line, don't crash
+                short_row: dict[str, str] = {
+                    "line": str(line_number),
+                    "first_name": columns[0],
+                    "problem": "wrong number of columns: expected 6, found " + str(len(columns)),
+                }
+                rows = rows + [short_row]
+            if line and len(columns) == 6:  # a full row (empty lines are skipped)
                 row: dict[str, str] = {
                     "line": str(line_number),
                     "first_name": columns[0],
