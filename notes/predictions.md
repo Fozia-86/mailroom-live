@@ -271,3 +271,9 @@ My prediction (before any code):
 - Model ke bahar (plain Python code mein) kaun sa rule jayega, aur kyun? Tom ka `joined_on <= run_date` wala rule,
   kyunke run_date bahar se command-line ke zariye aati hai aur har baar badal sakti hai: Pydantic model ke paas
   bahari context nahi hota.
+
+### Tutor-style example: a tiny `Guest` model with `Field(pattern=r"@example\.com$")`
+
+My prediction (before running): `ayesha@example.com`, then `refused: String should match pattern '@example\.com$'`
+for `sara.ali@gmail.com`, and the same refusal for `tom@example.com.pk` (because `$` means the text must end right after `.com`).
+- Real output: exactly that. 3 out of 3 right.

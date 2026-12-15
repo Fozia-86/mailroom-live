@@ -325,14 +325,35 @@ def test_ayesha_s_full_name_is_ayesha_khan() -> None:
     assert ayesha.full_name == "Ayesha Khan", "full_name should be first_name, one space, last_name"
 
 
-# Step 11: new sign-ups go through the model. The learner's prediction: which rows the model accepts and rejects.
-def test_the_model_accepts_maria_sara_tom_and_ines() -> None:
-    results: list[SignupResult] = check_signups(read_subscribers("data/new-signups.csv"))
+# Step 12: our own rules check the meaning. Cases and answers are the learner's own.
+# Sara's address must be at @example.com (a pattern inside the model); Tom must not join after the run date (our own check).
+def test_with_run_date_2026_11_20_only_maria_and_ines_are_accepted() -> None:
+    results: list[SignupResult] = check_signups(read_subscribers("data/new-signups.csv"), "2026-11-20")
     accepted: list[str] = [result.first_name for result in results if result.accepted]
-    assert accepted == ["Maria", "Sara", "Tom", "Ines"], "these four rows have the right shape"
+    assert accepted == ["Maria", "Ines"], "only Maria and Ines have the right shape and the right meaning"
 
 
-def test_the_model_rejects_omar_lena_kofi_and_hana() -> None:
-    results: list[SignupResult] = check_signups(read_subscribers("data/new-signups.csv"))
+def test_with_run_date_2026_11_20_six_rows_are_rejected() -> None:
+    results: list[SignupResult] = check_signups(read_subscribers("data/new-signups.csv"), "2026-11-20")
     rejected: list[str] = [result.first_name for result in results if not result.accepted]
-    assert rejected == ["Omar", "Lena", "Kofi", "Hana"], "these four rows each have a field of the wrong shape"
+    assert rejected == ["Omar", "Lena", "Kofi", "Hana", "Sara", "Tom"], "these six rows are wrong in shape or in meaning"
+
+
+def test_tom_is_rejected_because_he_joined_after_the_run_date() -> None:
+    results: list[SignupResult] = check_signups(read_subscribers("data/new-signups.csv"), "2026-11-20")
+    tom: list[SignupResult] = [result for result in results if result.first_name == "Tom"]
+    assert tom[0].reason == "joined_on: after the run date 2026-11-20", "Tom's reason should name the run date"
+
+
+def test_someone_who_joined_on_the_run_date_is_accepted() -> None:
+    text: str = (
+        "first_name,last_name,email,group,joined_on,consent\n"
+        + "Zara,Khan,zara.khan@example.com,tea-curious,2026-11-20,waitlist form\n"
+    )
+    results: list[SignupResult] = check_signups(text, "2026-11-20")
+    assert results[0].accepted, "joining ON the run date counts; only a date after it is rejected"
+
+
+def test_all_24_subscribers_still_read_with_no_refusals() -> None:
+    subscribers: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
+    assert len(subscribers) == 24, "every row in data/subscribers.csv is at @example.com, so none is refused"
