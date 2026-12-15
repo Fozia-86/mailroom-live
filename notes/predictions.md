@@ -317,3 +317,12 @@ Question: sort these five into "stop everything" and "report and carry on".
 
 My prediction (before any code): 1. no file: A. 2. wrong columns: A. 3. a bad date in one row: B.
 4. a Gmail address: B. 5. an issue with two links: B.
+
+### Step 13 Investigate and Modify
+
+- Investigate 2: who reads the exit code? Not Mailroom itself: whatever runs it (the terminal, my agent, a scheduled
+  job, GitHub checks). With `import ... && send`, exit 1 skipped the send by itself; an all-good file (exit 0) let it run.
+- Modify `--strict` (stop at the first problem). My prediction: 4 problems (Omar, Lena, Hana, Sara); Maria accepted; exit code: no idea.
+- Real output: `accepted: Maria`, `line 3 Omar: email: ...`, exit code 1. Only ONE problem: --strict stops at the first one,
+  so Lena, Kofi, Hana, Sara and Tom are never reported, and their owner has to come back 5 more times.
+- My decision: remove `--strict`. Collecting every problem in one report is better for the person who owns the file.
