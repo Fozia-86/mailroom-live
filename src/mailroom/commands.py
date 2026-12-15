@@ -57,7 +57,7 @@ def main() -> None:
             print(count_joined_between(subscribers, since, run_date), "joined since", since)
     if command == "import":
         signups_path: str = sys.argv[2]  # the word after "import": which sign-up file to check
-        for result in check_signups(read_subscribers(signups_path)):
+        for result in check_signups(read_subscribers(signups_path), run_date):
             if result.accepted:
                 print("accepted:", result.first_name)
             else:

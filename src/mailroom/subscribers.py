@@ -12,7 +12,7 @@ class Subscriber(BaseModel):
 
     first_name: str
     last_name: str
-    email: EmailStr  # must look like an email address
+    email: EmailStr = Field(pattern=r"@example\.com$")  # must look like an email address AND end in @example.com
     group: Literal["tea-curious", "gift-buyers", "daily-drinkers"]  # only our three groups, spelled exactly
     joined_on: date  # the text "2026-11-02" becomes a date once, here; "21/10/2026" is refused
     consent: str = Field(min_length=1)  # not empty

@@ -282,7 +282,7 @@ Rules for the agent:
   | Module | Its one job |
   | --- | --- |
   | `subscribers.py` | the `Subscriber` model (Pydantic); read a file, CSV text into rows (`csv_rows`) and into `list[Subscriber]` (`parse_subscribers`), count subscribers, who joined when (`count_*`) |
-  | `signups.py` | check new sign-ups row by row through the model: accepted, or rejected with the reason (`check_signups`) |
+  | `signups.py` | check new sign-ups row by row through the model, then our own rules (`check_signups(text, run_date)`): accepted, or rejected with the reason |
   | `dates.py` | work out when the newsletter is sent (`next_send`) |
   | `issue.py` | the `Issue` class: one issue split once into `subject`, `preview`, `body`, with `links` and `personalize(first_name)` |
   | `checks.py` | one check per rule in `docs/email-rules.md` (`check_subject`, …), each taking an `Issue`, and `check_issue`, which runs them all in order with line numbers (imports go one way: `checks` → `issue`) |
@@ -307,6 +307,9 @@ Rules for the agent:
   may read today's date, and only when `--run-date` is left out.
 - **Data from outside goes through the model before any code uses it.** Every CSV row becomes a `Subscriber`
   (a Pydantic model) first; a row of the wrong shape is refused, never used. (Lab Step 11)
+- **The model checks the shape. Our own rules check the meaning.** A rule about one field on its own (e.g. the email ends in
+  `@example.com`, via `Field(pattern=...)`) lives in the model. A rule that needs outside context (e.g. `joined_on` is not
+  after `--run-date`) is our own plain Python check, run after the model, in `check_signups`. (Lab Step 12)
 - **Never guess or silently fix messy input.** A value of the wrong shape (e.g. the group `"Gift Buyers"`) is refused
   with the model's reason, so bad data never slips in and the sender knows what to fix. (Learner's decision, Step 11 Modify)
 - **Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.** Only `csv_rows` knows the
@@ -317,7 +320,7 @@ Rules for the agent:
 Commands:
 
 ```bash
-uv run mailroom subscribers                 # run a command: subscribers, next-send, check <issue file>, import <signups file>
+uv run mailroom subscribers                 # run a command: subscribers, next-send, check <issue file>, import <signups file> [--run-date YYYY-MM-DD]
 uv run pytest                               # tests: must all pass before any commit
 uv run pyright                              # type check: must show 0 errors before any commit
 ```

@@ -1,6 +1,8 @@
 # signups.py: check a file of new sign-ups through the Subscriber model, row by row, and say why a row is refused.
+# The model checks the shape of each field. Our own rules, after the model, check the meaning.
 
 from dataclasses import dataclass
+from datetime import date
 
 from pydantic import ValidationError
 
@@ -16,14 +18,19 @@ class SignupResult:
     reason: str  # "" when accepted, e.g. "email: value is not a valid email address: ..." when rejected
 
 
-def check_signups(text: str) -> list[SignupResult]:
+def check_signups(text: str, run_date: str) -> list[SignupResult]:
     """Promise: one SignupResult per data row of the CSV text, in file order. A row is accepted only if
-    the Subscriber model accepts every field; otherwise it is rejected with the first field it refused."""
+    the Subscriber model accepts every field AND it passes our own rules; otherwise it is rejected with the reason.
+    Our own rule: a subscriber may not join after `run_date` (joining ON the run date is fine)."""
+    run: date = date.fromisoformat(run_date)
     results: list[SignupResult] = []
     for row in csv_rows(text):
         try:
             subscriber: Subscriber = Subscriber.model_validate(row)
-            results = results + [SignupResult(subscriber.first_name, True, "")]
+            if subscriber.joined_on > run:  # our own rule: the model cannot know the run date
+                results = results + [SignupResult(subscriber.first_name, False, "joined_on: after the run date " + run_date)]
+            else:
+                results = results + [SignupResult(subscriber.first_name, True, "")]
         except ValidationError as error:
             first_problem = error.errors()[0]  # the first field the model refused
             field: str = str(first_problem["loc"][0])  # which field, e.g. "email"
