@@ -15,7 +15,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 - Domain: a "mailroom": features are decided together with the learner, one small step at a time.
 - **Lab guide (the steps we follow):** *Mailroom Lab*, 27 steps (0 to 26):
   <https://claude.ai/artifact/HTJs5oZWe7LXpqfDc3ZikM>. Each step is `#sN` (Step 8 is `#s8`).
-  **Lab progress: Steps 0 to 10 done (Step 10 fresh-session Check passed 2026-12-15); next is Step 11 (Marketing sent a messy file).** Update this line as steps finish.
+  **Lab progress: Steps 0 to 11 done (Step 11 fresh-session Check passed 2026-12-15); next is Step 12 (What the model let through).** Update this line as steps finish.
 
 ## 2. Where the learner is
 
@@ -299,6 +299,8 @@ Rules for the agent:
   may read today's date, and only when `--run-date` is left out.
 - **Data from outside goes through the model before any code uses it.** Every CSV row becomes a `Subscriber`
   (a Pydantic model) first; a row of the wrong shape is refused, never used. (Lab Step 11)
+- **Never guess or silently fix messy input.** A value of the wrong shape (e.g. the group `"Gift Buyers"`) is refused
+  with the model's reason, so bad data never slips in and the sender knows what to fix. (Learner's decision, Step 11 Modify)
 - **Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.** Only `csv_rows` knows the
   CSV column numbers; only `Issue` splits the issue text. (Lab Step 10)
 - Keep it simple: plain functions, lists, dicts and the classes above. No other classes or libraries until taught (`pydantic` is the only outside package).

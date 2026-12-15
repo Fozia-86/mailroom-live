@@ -255,3 +255,8 @@ My prediction (before running): `tea-curious`, then `refused, problems: 1`; "mad
   rejected: Omar (email: ... must have an @-sign), Lena (consent: at least 1 character),
   Kofi (group: Input should be 'tea-curious', 'gift-buyers' or 'daily-drinkers'),
   Hana (joined_on: Input should be a valid date ...).
+
+### Step 11 Modify: accept "Gift Buyers" by turning it into gift-buyers?
+
+My decision: keep refusing (reject Kofi with the reason). I do not want the code guessing or silently fixing messy
+input: rejecting with a clear error message ensures bad data never slips in silently and tells marketing exactly what to fix.
