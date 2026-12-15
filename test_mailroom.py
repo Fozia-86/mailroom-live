@@ -315,3 +315,10 @@ def test_personalize_puts_the_first_name_in_and_leaves_the_unsubscribe_url() -> 
     assert "Hi Ayesha," in text, "Ayesha should be where {{first_name}} was"
     assert "{{first_name}}" not in text, "no {{first_name}} should be left"
     assert "{{unsubscribe_url}}" in text, "{{unsubscribe_url}} should be left as it is"
+
+
+# Step 10 Modify: full_name is a property built from first_name and last_name. The learner's case and answer.
+def test_ayesha_s_full_name_is_ayesha_khan() -> None:
+    subscribers: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
+    ayesha: Subscriber = subscribers[0]  # the first row of data/subscribers.csv
+    assert ayesha.full_name == "Ayesha Khan", "full_name should be first_name, one space, last_name"
