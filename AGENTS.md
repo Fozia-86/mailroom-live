@@ -15,7 +15,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 - Domain: a "mailroom": features are decided together with the learner, one small step at a time.
 - **Lab guide (the steps we follow):** *Mailroom Lab*, 27 steps (0 to 26):
   <https://claude.ai/artifact/HTJs5oZWe7LXpqfDc3ZikM>. Each step is `#sN` (Step 8 is `#s8`).
-  **Lab progress: Steps 0 to 13 done (Step 13 fresh-session Check passed 2026-12-15; its short-row crash fixed in df12dfa). Part B is finished; next is Part C, Step 14 (See the send before it happens).** Update this line as steps finish.
+  **Lab progress: Steps 0 to 14 done (Step 14 fresh-session Check passed 2026-12-16: 3 out of 3). Part C has started; next is Step 15 (Send one email), which needs the practice mail server.** Update this line as steps finish.
 
 ## 2. Where the learner is
 
@@ -255,8 +255,18 @@ No new Python features. This lesson is about **how much checking a piece of code
 - Operating rule: read an API call by its parts, check the status code before reading the body, act on each code on purpose
   and retry only a few times, read every page, keep keys in the environment, and check the body with a schema before using it,
   even when the tests pass
-- Not in the lesson's Python yet (teach first before using): the `json` module (`json.dumps`, `json.loads`), writing a file
-  (`open(path, "w")`), `.gitignore` entries
+- Not in the lesson's Python (taught in Step 14, see below): the `json` module, writing a file, `.gitignore`, `os` folders and files
+
+### Taught with a PRIMM cycle in Step 14 (tutor-style, in Roman Urdu)
+
+- `import json`: `json.dumps(data)` → `str` (Python data written as JSON text: `True` → `true`, `None` → `null`);
+  `json.dumps(data, indent=2)` puts one field per line so people can read it; `json.loads(text)` → Python data again (4 out of 4)
+- `json.dumps` on a `date` raises `TypeError: Object of type date is not JSON serializable`: turn it into text first with `.isoformat()` (right)
+- `open(path, "w", encoding="utf-8")` and `f.write(text)`: write a file; `"w"` throws the old file away and starts a blank one (1 out of 1)
+- `.gitignore`: one path per line that git ignores (`outbox/` = the whole folder); `.gitignore` itself is committed (half right, explained)
+- `os.makedirs(folder, exist_ok=True)` makes a folder (already there is fine); `os.path.exists(path)` → `bool`;
+  `os.remove(path)` deletes one file (2 out of 4, explained: read top to bottom, "what exists at this exact line?")
+- `Field(max_length=50)`: the opposite of `min_length`, "at most 50 characters" (explained in Step 14 Modify)
 
 ### Not yet learned (teach first before using)
 
@@ -322,6 +332,7 @@ Rules for the agent:
   | `dates.py` | work out when the newsletter is sent (`next_send`) |
   | `issue.py` | the `Issue` class: one issue split once into `subject`, `preview`, `body`, with `links` and `personalize(first_name)` |
   | `checks.py` | one check per rule in `docs/email-rules.md` (`check_subject`, …), each taking an `Issue`, and `check_issue`, which runs them all in order with line numbers (imports go one way: `checks` → `issue`) |
+  | `plan.py` | the send plan: `dry_run` checks the issue first, then writes `<folder>/plan.json` (one `plan_entry` per subscriber, placeholders filled); `check_plan` reads a plan back through the `PlanEntry` model |
   | `commands.py` | the front door: reads the command line, reads today's date, prints, exits |
 
   Every other module gives values back with `return` and never prints. New code goes in the module
@@ -351,15 +362,21 @@ Rules for the agent:
   cannot be read at all (no file, wrong columns) stops everything with one plain sentence and exit `2`. (Lab Step 13)
 - **Never guess or silently fix messy input.** A value of the wrong shape (e.g. the group `"Gift Buyers"`) is refused
   with the model's reason, so bad data never slips in and the sender knows what to fix. (Learner's decision, Step 11 Modify)
+- **JSON read from a file is outside data: it goes through a model too.** `plan.json` can be edited by hand after it was
+  written, so `--from-plan` checks every entry again through `PlanEntry`. JSON has no dates: the run date travels as ISO text. (Lab Step 14)
+- **See the send before it happens.** `send --dry-run` checks the issue first and writes nothing if it fails; `outbox/` stays
+  out of git (it holds real addresses and is made fresh on every run). (Lab Step 14)
 - **Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.** Only `csv_rows` knows the
   CSV column numbers; only `Issue` splits the issue text. (Lab Step 10)
-- Keep it simple: plain functions, lists, dicts and the classes above. No other classes or libraries until taught (`pydantic` is the only outside package).
+- Keep it simple: plain functions, lists, dicts and the classes above (plus `PlanEntry` in `plan.py`). No other classes or libraries until taught (`pydantic` is the only outside package).
 - The learner writes predictions in `notes/predictions.md` before any code, and keeps a concept recap in `notes/concepts.md`.
 
 Commands:
 
 ```bash
 uv run mailroom subscribers                 # run a command: subscribers, next-send, check <issue file>, import <signups file> [--run-date YYYY-MM-DD]
+uv run mailroom send <issue> --dry-run --run-date 2026-12-07   # write outbox/plan.json (nothing is sent yet)
+uv run mailroom send --from-plan outbox/plan.json            # read a plan back and check every entry again
 uv run pytest                               # tests: must all pass before any commit
 uv run pyright                              # type check: must show 0 errors before any commit
 ```

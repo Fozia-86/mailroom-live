@@ -335,3 +335,15 @@ My prediction (before any code): 1. no file: A. 2. wrong columns: A. 3. a bad da
 - `{{company_address}}` → `12 Leaf Lane, Portland, OR 97201`.
 - `{{unsubscribe_url}}` → `https://kettlebird.example/unsubscribe`.
 - When an issue fails `check`: no `outbox/plan.json` is created, and the command exits with an error.
+
+### Step 14 Investigate and Modify
+
+- Investigate 1: in plan.json, the whole file is a list `[ ]` of 24 objects `{ }`; each object is one subscriber's entry,
+  and `run_date` is a key inside it. My answer "the date is a real date" was wrong: `"2026-12-07"` is in quotes, so it is
+  only text. `\n` is a new line (right). `\u00b7` is the dot `·`, written as a code by `json.dumps`.
+- Investigate 2: `json.dumps({"run_date": day})` with a real date. My prediction: line 1 works, line 2 crashes. Right:
+  `TypeError: Object of type date is not JSON serializable`.
+- Modify `--from-plan`: I edited Ayesha's subject in plan.json to 60 characters. My prediction: Pydantic catches it. Right:
+  `entry 1 ayesha.khan@example.com: subject: String should have at most 50 characters`, exit code 1.
+  A file can be changed after we wrote it, so JSON from a file goes through a model again.
+
