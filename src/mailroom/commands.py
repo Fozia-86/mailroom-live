@@ -1,5 +1,6 @@
 # commands.py: the front door. The only module that reads the command line, reads today's date, or prints.
 
+import os
 import sys
 from datetime import date
 
@@ -18,10 +19,11 @@ from mailroom.issue import Issue
 from mailroom.checks import check_issue
 from mailroom.signups import SignupResult, check_signups, describe_problem
 from mailroom.plan import dry_run, check_plan
+from mailroom.sending import settings_from, is_localhost, is_practice_address, email_body, send_email, email_status
 
 
 def main() -> None:
-    """Promise: run the command typed after `uv run mailroom`: subscribers, next-send, check, import or send."""
+    """Promise: run the command typed after `uv run mailroom`: subscribers, next-send, check, import, send or send-one."""
     command: str = sys.argv[1]  # "subscribers", "next-send" or "check"
 
     # Read the optional words: --run-date 2026-11-20, --since-days 30, --since 2026-10-01
@@ -30,6 +32,7 @@ def main() -> None:
     since: str = ""
     is_dry_run: bool = False
     from_plan: str = ""
+    to: str = ""
     previous: str = ""
     for word in sys.argv:
         if word == "--dry-run":
@@ -42,6 +45,8 @@ def main() -> None:
             since = word
         if previous == "--from-plan":
             from_plan = word
+        if previous == "--to":
+            to = word
         previous = word
 
     # The ONLY place today's date is read, and only when --run-date was left out
@@ -105,6 +110,27 @@ def main() -> None:
                 print(problem)
             sys.exit(1)
         print("wrote", len(everyone), "entries to outbox/plan.json")
+        sys.exit(0)
+    if command == "send-one":
+        one_path: str = sys.argv[2]  # the word after "send-one": which issue file to send
+        settings: dict[str, str] = settings_from(os.environ.get("RESEND_API_URL"), os.environ.get("RESEND_API_KEY"))
+        # The two guards run before any request goes out
+        if not is_localhost(settings["url"]):
+            print("I only send to a server on localhost, not " + settings["url"] + ".")
+            sys.exit(2)
+        if not is_practice_address(to):
+            print("I only send to @example.com or @resend.dev addresses, not " + to + ".")
+            sys.exit(2)
+        one_issue: Issue = Issue(read_subscribers(one_path))
+        one_problems: list[str] = check_issue(one_issue)
+        if one_problems:  # the issue fails the check: nothing is sent
+            for problem in one_problems:
+                print(problem)
+            sys.exit(1)
+        sent: dict[str, str] = send_email(settings, email_body(one_issue, to))
+        print("status code:", sent["status_code"])
+        print("id:", sent["id"])
+        print("status:", email_status(settings, sent["id"]))
         sys.exit(0)
     if command == "check":
         issue_path: str = sys.argv[2]  # the word after "check": which issue file to check
