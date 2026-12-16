@@ -128,9 +128,17 @@ def main() -> None:
                 print(problem)
             sys.exit(1)
         sent: dict[str, str] = send_email(settings, email_body(one_issue, to))
+        if sent["problem"]:  # each failure on purpose: one plain sentence, no traceback, never retried
+            print(sent["problem"])
+            if sent["status_code"]:
+                sys.exit(1)  # the server answered, and it said no
+            sys.exit(2)  # no connection: could not even start
         print("status code:", sent["status_code"])
         print("id:", sent["id"])
         facts: dict[str, str] = fetch_email(settings, sent["id"])
+        if facts["problem"]:
+            print(facts["problem"])
+            sys.exit(1)
         print("status:", facts["status"])
         print("created at:", facts["created_at"])
         sys.exit(0)

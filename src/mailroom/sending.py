@@ -10,6 +10,7 @@ DEFAULT_URL: str = "http://localhost:4000"  # the practice server on this comput
 DEFAULT_KEY: str = "re_practice"  # the practice server never checks the key
 SENDER: str = "onboarding@resend.dev"  # the practice sender
 STAND_IN_NAME: str = "there"  # a test address has no first name, so the greeting reads "Hi there,"
+NOT_RUNNING: str = "The practice server is not running. Start it with: npx emulate@0.12.3 start --service resend"
 
 
 def settings_from(url: str | None, key: str | None) -> dict[str, str]:
@@ -39,16 +40,32 @@ def email_body(issue: Issue, to: str) -> dict[str, str]:
     return {"from": SENDER, "to": to, "subject": issue.subject or "", "text": text}
 
 
+def describe_refusal(status_code: int, answer: dict[str, str], email_id: str) -> str:
+    """Promise: one plain sentence for a 4xx answer. A 404 says the id is unknown; any other refusal (e.g. a 422)
+    shows the server's own message. A 4xx is never retried: sending the same request again gets the same answer."""
+    if status_code == 404:
+        return "No email with the id " + email_id + "."
+    return answer.get("message", "The server answered " + str(status_code) + ".")
+
+
 def send_email(settings: dict[str, str], body: dict[str, str]) -> dict[str, str]:
-    """Promise: POST the body to <url>/emails with the key as a Bearer header. Gives back the status code (as text)
-    and the new email's id. Both guards must be checked by the caller before this is called."""
-    response: httpx.Response = httpx.post(
-        settings["url"] + "/emails",
-        headers={"Authorization": "Bearer " + settings["key"]},
-        json=body,
-    )
+    """Promise: POST the body to <url>/emails with the key as a Bearer header, exactly once (never retried).
+    Gives back the status code (as text), the new email's id, and "problem": "" when it worked, otherwise one plain
+    sentence: the server's refusal, or NOT_RUNNING when there is no connection (then the status code is "").
+    Both guards must be checked by the caller before this is called."""
+    try:
+        response: httpx.Response = httpx.post(
+            settings["url"] + "/emails",
+            headers={"Authorization": "Bearer " + settings["key"]},
+            json=body,
+        )
+    except httpx.ConnectError:  # nobody answered: the server is not running
+        return {"status_code": "", "id": "", "problem": NOT_RUNNING}
     answer: dict[str, str] = response.json()
-    return {"status_code": str(response.status_code), "id": answer.get("id", "")}
+    problem: str = ""
+    if response.status_code >= 400:  # the server said no: handle it on purpose, never retry
+        problem = describe_refusal(response.status_code, answer, "")
+    return {"status_code": str(response.status_code), "id": answer.get("id", ""), "problem": problem}
 
 
 def email_facts(answer: dict[str, str]) -> dict[str, str]:
@@ -58,10 +75,18 @@ def email_facts(answer: dict[str, str]) -> dict[str, str]:
 
 
 def fetch_email(settings: dict[str, str], email_id: str) -> dict[str, str]:
-    """Promise: GET <url>/emails/<id> and give back what the server says about that email: its status and created_at."""
-    response: httpx.Response = httpx.get(
-        settings["url"] + "/emails/" + email_id,
-        headers={"Authorization": "Bearer " + settings["key"]},
-    )
+    """Promise: GET <url>/emails/<id> once and give back its status and created_at, plus "problem": "" when it worked,
+    otherwise one plain sentence (a 404 says the id is unknown; no connection gives NOT_RUNNING)."""
+    try:
+        response: httpx.Response = httpx.get(
+            settings["url"] + "/emails/" + email_id,
+            headers={"Authorization": "Bearer " + settings["key"]},
+        )
+    except httpx.ConnectError:
+        return {"status": "", "created_at": "", "problem": NOT_RUNNING}
     answer: dict[str, str] = response.json()
-    return email_facts(answer)
+    facts: dict[str, str] = email_facts(answer)
+    problem: str = ""
+    if response.status_code >= 400:
+        problem = describe_refusal(response.status_code, answer, email_id)
+    return {"status": facts["status"], "created_at": facts["created_at"], "problem": problem}
