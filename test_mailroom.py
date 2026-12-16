@@ -13,6 +13,7 @@ from mailroom.checks import check_subject, check_preview, check_link, check_foot
 from mailroom.issue import Issue
 from mailroom.signups import SignupResult, check_signups, describe_problem
 from mailroom.plan import dry_run, check_plan
+from mailroom.sending import settings_from, is_localhost, is_practice_address, email_body
 
 
 # Behavior 1
@@ -489,3 +490,42 @@ def test_a_gmail_address_in_the_plan_is_one_problem() -> None:
     problems: list[str] = check_plan(text)
     assert len(problems) == 1, "one problem"
     assert ": to:" in problems[0], "it names the field: to"
+
+
+# Step 15: send one email to the practice server (the learner's cases and answers). None of these tests needs the server.
+# (By hand, with the server running: `uv run mailroom send-one issues/issue-01.md --to delivered@resend.dev` prints
+#  the status code and the id, then the email's status. A refused address or server prints one sentence and exits 2.)
+def test_delivered_at_resend_dev_is_allowed() -> None:
+    assert is_practice_address("delivered@resend.dev"), "a practice address at @resend.dev"
+
+
+def test_ayesha_at_example_com_is_allowed() -> None:
+    assert is_practice_address("ayesha.khan@example.com"), "a made-up address at @example.com"
+
+
+def test_a_gmail_address_is_refused() -> None:
+    assert not is_practice_address("sara.ali@gmail.com"), "a real-looking address is never sent to"
+
+
+def test_the_practice_server_on_localhost_is_allowed() -> None:
+    assert is_localhost("http://localhost:4000"), "the practice server on this computer"
+
+
+def test_the_real_resend_service_is_refused() -> None:
+    assert not is_localhost("https://api.resend.com"), "sending works only against localhost"
+
+
+def test_with_nothing_on_the_board_the_settings_are_the_practice_defaults() -> None:
+    settings: dict[str, str] = settings_from(None, None)  # no RESEND_API_URL and no RESEND_API_KEY
+    assert settings["url"] == "http://localhost:4000", "the default address"
+    assert settings["key"] == "re_practice", "the default key, sent as Bearer re_practice"
+
+
+def test_the_email_body_has_from_to_subject_and_filled_text() -> None:
+    issue: Issue = Issue(read_subscribers("issues/issue-01.md"))
+    body: dict[str, str] = email_body(issue, "delivered@resend.dev")
+    assert body["from"] == "onboarding@resend.dev", "the practice sender"
+    assert body["to"] == "delivered@resend.dev", "the one recipient"
+    assert body["subject"] == "The Steep Club opens Monday", "the issue's subject"
+    assert "Hi there," in body["text"], "no first name for a test address, so the greeting says there"
+    assert "{{" not in body["text"], "no {{...}} placeholder is left"

@@ -347,3 +347,7 @@ My prediction (before any code): 1. no file: A. 2. wrong columns: A. 3. a bad da
   `entry 1 ayesha.khan@example.com: subject: String should have at most 50 characters`, exit code 1.
   A file can be changed after we wrote it, so JSON from a file goes through a model again.
 
+
+### Step 15 Predict: send one email (before any code)
+
+- A good email sent to the practice server: status code `200`. The body: I don't know yet.
