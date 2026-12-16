@@ -1,7 +1,11 @@
 # plan.py: the send plan. Check the issue first, then write one entry per subscriber to <folder>/plan.json.
+# Reading a plan back (check_plan): JSON from a file is outside data, so every entry goes through the PlanEntry model.
 
 import json
 import os
+from datetime import date
+
+from pydantic import BaseModel, EmailStr, Field, ValidationError
 
 from mailroom.checks import check_issue
 from mailroom.issue import Issue
@@ -31,3 +35,31 @@ def dry_run(issue: Issue, subscribers: list[Subscriber], run_date: str, folder: 
     with open(folder + "/plan.json", "w", encoding="utf-8") as f:  # "w": a fresh file every run
         f.write(json.dumps(plan, indent=2))  # indent=2: one field per line, so people can read it too
     return []
+
+
+class PlanEntry(BaseModel):
+    """One entry of plan.json, read back from the file. The model checks every field's shape again,
+    because the file may have been edited by hand after it was written."""
+
+    to: EmailStr = Field(pattern=r"@example\.com$")  # looks like an email address AND ends in @example.com
+    subject: str = Field(min_length=1, max_length=50)  # rule 1 again: not empty, 50 characters or fewer
+    text: str
+    run_date: date  # the text "2026-12-07" becomes a date again; a date that does not exist is refused
+
+
+def check_plan(text: str) -> list[str]:
+    """Promise: read the JSON text of a plan and check every entry through PlanEntry, in order.
+    Give back one problem per refused entry, e.g. "entry 1 ayesha.khan@example.com: subject: ...", or [] if all pass."""
+    plan: list[dict[str, str]] = json.loads(text)
+    problems: list[str] = []
+    number: int = 0
+    for entry in plan:
+        number += 1  # entry 1 is the first one in the file
+        try:
+            PlanEntry.model_validate(entry)
+        except ValidationError as error:
+            first_problem = error.errors()[0]  # the first field the model refused
+            field: str = str(first_problem["loc"][0])  # which field, e.g. "subject"
+            who: str = entry.get("to", "?")  # who this entry is for
+            problems = problems + ["entry " + str(number) + " " + who + ": " + field + ": " + first_problem["msg"]]
+    return problems

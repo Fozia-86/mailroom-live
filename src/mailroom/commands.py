@@ -17,7 +17,7 @@ from mailroom.dates import next_send
 from mailroom.issue import Issue
 from mailroom.checks import check_issue
 from mailroom.signups import SignupResult, check_signups, describe_problem
-from mailroom.plan import dry_run
+from mailroom.plan import dry_run, check_plan
 
 
 def main() -> None:
@@ -29,6 +29,7 @@ def main() -> None:
     since_days: str = ""
     since: str = ""
     is_dry_run: bool = False
+    from_plan: str = ""
     previous: str = ""
     for word in sys.argv:
         if word == "--dry-run":
@@ -39,6 +40,8 @@ def main() -> None:
             since_days = word
         if previous == "--since":
             since = word
+        if previous == "--from-plan":
+            from_plan = word
         previous = word
 
     # The ONLY place today's date is read, and only when --run-date was left out
@@ -81,6 +84,14 @@ def main() -> None:
         if problem_count:  # 0 counts as "no"
             sys.exit(1)  # every row was checked, and problems were found
         sys.exit(0)  # every row was accepted
+    if command == "send" and from_plan:  # read a plan back and check it again
+        plan_problems: list[str] = check_plan(read_subscribers(from_plan))
+        if plan_problems:
+            for problem in plan_problems:
+                print(problem)
+            sys.exit(1)  # every entry was checked, and problems were found
+        print("OK")
+        sys.exit(0)
     if command == "send":
         send_path: str = sys.argv[2]  # the word after "send": which issue file to send
         if not is_dry_run:  # real sending comes in Step 15
