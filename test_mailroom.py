@@ -13,7 +13,7 @@ from mailroom.checks import check_subject, check_preview, check_link, check_foot
 from mailroom.issue import Issue
 from mailroom.signups import SignupResult, check_signups, describe_problem
 from mailroom.plan import dry_run, check_plan
-from mailroom.sending import settings_from, is_localhost, is_practice_address, email_body
+from mailroom.sending import settings_from, is_localhost, is_practice_address, email_body, email_facts
 
 
 # Behavior 1
@@ -529,3 +529,12 @@ def test_the_email_body_has_from_to_subject_and_filled_text() -> None:
     assert body["subject"] == "The Steep Club opens Monday", "the issue's subject"
     assert "Hi there," in body["text"], "no first name for a test address, so the greeting says there"
     assert "{{" not in body["text"], "no {{...}} placeholder is left"
+
+
+# Step 15 Modify: print when the server says the email was created. The learner's decision (A): show the server's
+# text exactly as it is (ISO, in UTC: the Z), no time-zone change. A made-up server answer, so no server is needed.
+def test_the_created_time_is_shown_exactly_as_the_server_wrote_it() -> None:
+    answer: dict[str, str] = {"id": "abc", "status": "delivered", "created_at": "2026-12-16T08:17:18.630Z"}
+    facts: dict[str, str] = email_facts(answer)
+    assert facts["status"] == "delivered", "the email's status"
+    assert facts["created_at"] == "2026-12-16T08:17:18.630Z", "the created time, unchanged"
