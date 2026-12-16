@@ -414,3 +414,8 @@ With `--latency 0.3` (a 0.3-second wait before each request):
 - Run: `--at-once 1` → **16.0 s** (one by one, the same as without --at-once); `--at-once 24` → **1.6 s** (one round).
 - My two answers were swapped: 1 window = 24 rounds (slowest); 24 windows = all 24 in ONE round (fastest), about the time
   of one email plus a little. More windows = fewer rounds. (But no limit is unsafe on a real server: 429.)
+
+### Step 18 (The vendor's own library): Predict
+
+- (a) If the server does not answer, will the SDK try again by itself? **No, it will not retry.**
+- (b) How long will it wait for an answer? **30 seconds.**

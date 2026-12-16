@@ -19,7 +19,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 
 ## 2. Where the learner is
 
-**Completed: up to and including lesson 14.8.** Update this line whenever the learner finishes a lesson.
+**Completed: up to and including lesson 14.9.** Update this line whenever the learner finishes a lesson.
 
 | Lesson | Title |
 | --- | --- |
@@ -43,9 +43,10 @@ The agent writes code; the learner reads, predicts, checks and directs.
 | 14.6 | Errors as design |
 | 14.7 | JSON and REST APIs |
 | 14.8 | Async and await |
+| 14.9 | Reading SDK-shaped code |
 
 Coming next (NOT yet learned):
-13.13 How today's tools realize it · Lab 13 · the rest of Chapter 14 (14.9 SDK code).
+13.13 How today's tools realize it · Lab 13 · 14.10 and the rest of Chapter 14.
 
 ## 3. The concept boundary (most important rule)
 
@@ -309,6 +310,24 @@ No new Python features. This lesson is about **how much checking a piece of code
 - A function handed in as an argument (a "worker"): `say("hello", shout)` has no `()` after `shout`; `say` calls it inside
   (`hello!` / `hello...`, half right, explained). Tests hand `send_plan` a fake worker, the real command hands it `real_send`
 - `*[...]` spreads a list out into separate items for `gather`
+
+### Learned in 14.9 (Reading SDK-shaped code) (the learner said 14.9 is done 2026-12-16; no PRIMM cycle on these yet in this repo: teach each one tutor-style, with a mailroom analogy and a tiny example, before using it)
+
+- An **SDK** (software development kit) is a package a company publishes so programs can use its service. It makes the
+  requests (14.7) and the waits (14.8) for you. The lesson's picture: a rental car; you know the pedals, but before you
+  drive off you check what the company left to you (fuel, spare tire)
+- Five **shapes** to recognize (not to write yet): a **client class** (one object holding the connection and its settings),
+  an **async method** (one request, you `await` it), a **generator** (`yield`: hands out results one at a time, only when the
+  loop asks; `async for` reads one), a **context manager** (`with` / `async with`: closes what it opened on the way out,
+  even after an error or `break`), a **wrapper** (a **decorator**, a line starting with `@` above a function, e.g. a retry;
+  `@dataclass` is one too)
+- What an SDK checks for you, and what it leaves to you: does it check the **shape** of each answer, which status codes does
+  it **retry** and how often, does every call have a **deadline**, does it **close** what it opens? What it does not do,
+  your code does at the edge (a schema on what comes back, a deadline on each call)
+- Operating rule: before reading the details, name the shapes in SDK code and say in one line what each does for the caller;
+  then find what it checks for you, and do the rest at your edge
+- Not in the lesson (teach first if Step 18 needs it): adding the `resend` package, an **idempotency key**, growing waits
+  between tries, `elif`, `try`/`except` on more than one named error
 
 ### Not yet learned (teach first before using)
 
