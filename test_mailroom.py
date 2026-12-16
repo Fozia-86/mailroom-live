@@ -7,6 +7,8 @@ import asyncio
 import json
 import os
 
+import httpx
+
 from mailroom.subscribers import Subscriber, read_subscribers, parse_subscribers, count_emails, count_group, count_consent
 from mailroom.subscribers import count_joined_since, count_joined_between, csv_rows
 from mailroom.dates import next_send
@@ -16,6 +18,7 @@ from mailroom.signups import SignupResult, check_signups, describe_problem
 from mailroom.plan import dry_run, check_plan
 from mailroom.bulk import send_plan, check_at_once
 from mailroom.retry import send_with_retry, idempotency_key
+from mailroom.sending import send_email_async
 from mailroom.sending import settings_from, is_localhost, is_practice_address, email_body, email_facts, describe_refusal, send_email
 
 
@@ -716,3 +719,29 @@ def test_log_shows_each_retry_with_its_try_number_and_wait() -> None:
 
 def test_no_retry_means_no_log_line() -> None:
     assert retry_with_answers(["200"])["log"] == "", "a first-try success has nothing to log"
+
+
+# Step 18 Check findings (the learner's rows 11 and 12). A fake network (httpx.MockTransport) stands in for the server:
+# it answers every request with the function below, so no server is needed.
+def send_through_fake_network(answer: httpx.MockTransport) -> dict[str, str]:
+    settings: dict[str, str] = {"url": "http://localhost:4000", "key": "re_practice"}
+    body: dict[str, str] = {"from": "onboarding@resend.dev", "to": "delivered@resend.dev", "subject": "Hi", "text": "Hi there"}
+    return asyncio.run(send_email_async(settings, body, "issue-01/delivered@resend.dev", answer))
+
+
+def test_check_11_a_connection_that_drops_is_no_connection_with_one_sentence() -> None:
+    def drop(request: httpx.Request) -> httpx.Response:
+        raise httpx.RemoteProtocolError("Server disconnected without sending a response.", request=request)
+
+    result: dict[str, str] = send_through_fake_network(httpx.MockTransport(drop))
+    assert result["status_code"] == "", "treated like no connection, so it is retried"
+    assert result["problem"] == "The connection to http://localhost:4000 dropped before the answer came."
+
+
+def test_check_12_a_503_with_a_web_page_still_counts_as_503() -> None:
+    def busy_page(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(503, text="<html><body>Service Unavailable</body></html>")
+
+    result: dict[str, str] = send_through_fake_network(httpx.MockTransport(busy_page))
+    assert result["status_code"] == "503", "the status code is read even when the body is not JSON"
+    assert result["problem"] == "The server answered 503."
