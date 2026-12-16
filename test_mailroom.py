@@ -14,7 +14,7 @@ from mailroom.checks import check_subject, check_preview, check_link, check_foot
 from mailroom.issue import Issue
 from mailroom.signups import SignupResult, check_signups, describe_problem
 from mailroom.plan import dry_run, check_plan
-from mailroom.bulk import send_plan
+from mailroom.bulk import send_plan, check_at_once
 from mailroom.sending import settings_from, is_localhost, is_practice_address, email_body, email_facts, describe_refusal, send_email
 
 
@@ -615,3 +615,13 @@ def test_never_more_than_5_run_at_once() -> None:
     assert len(results) == 24, "every subscriber is sent to"
     assert count["most"] <= 5, "never more than 5 at once"
     assert count["most"] == 5, "really 5 at once, not one by one (the learner's red-team case)"
+
+
+# Step 17 Check finding (the learner's choice A): --at-once 0 means 0 windows, so nobody ever gets in and the send
+# hangs forever. It is refused before anything is sent, with one sentence (the command prints it and exits 2).
+def test_at_once_0_is_refused_with_one_sentence() -> None:
+    assert check_at_once(0) == "--at-once must be at least 1, not 0.", "0 windows would hang forever"
+
+
+def test_at_once_5_is_fine() -> None:
+    assert check_at_once(5) == "", "no problem"
