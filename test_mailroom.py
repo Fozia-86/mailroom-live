@@ -538,3 +538,11 @@ def test_the_created_time_is_shown_exactly_as_the_server_wrote_it() -> None:
     facts: dict[str, str] = email_facts(answer)
     assert facts["status"] == "delivered", "the email's status"
     assert facts["created_at"] == "2026-12-16T08:17:18.630Z", "the created time, unchanged"
+
+
+# Step 15 Check found a gap: the localhost guard only looked at how the address starts. In
+# http://localhost:4000@api.resend.com everything before the @ is only a user name; the real server is api.resend.com.
+# The learner's decision: refused.
+def test_a_localhost_address_hiding_another_server_after_an_at_sign_is_refused() -> None:
+    assert not is_localhost("http://localhost:4000@api.resend.com"), "the real server after the @ is api.resend.com"
+
