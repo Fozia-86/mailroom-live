@@ -15,6 +15,7 @@ from mailroom.issue import Issue
 from mailroom.signups import SignupResult, check_signups, describe_problem
 from mailroom.plan import dry_run, check_plan
 from mailroom.bulk import send_plan, check_at_once
+from mailroom.retry import send_with_retry, idempotency_key
 from mailroom.sending import settings_from, is_localhost, is_practice_address, email_body, email_facts, describe_refusal, send_email
 
 
@@ -625,3 +626,83 @@ def test_at_once_0_is_refused_with_one_sentence() -> None:
 
 def test_at_once_5_is_fine() -> None:
     assert check_at_once(5) == "", "no problem"
+
+
+# Step 18: our own retry (the learner's table, rows 1 to 8). A fake server answers from a list, one answer per try
+# ("" = no connection), and a fake sleep only writes the waits down, so the tests need no server and never really wait.
+def retry_with_answers(answers: list[str]) -> dict[str, str]:
+    count: dict[str, int] = {"tries": 0}
+
+    async def fake_try() -> dict[str, str]:
+        status: str = answers[count["tries"]]
+        count["tries"] += 1
+        return {"status_code": status, "id": "id-" + status, "problem": "" if status == "200" else "answer " + status}
+
+    async def fake_sleep(seconds: float) -> None:
+        return None
+
+    return asyncio.run(send_with_retry(fake_try, fake_sleep, 3, 0.1))
+
+
+def test_retry_1_a_200_is_one_try() -> None:
+    result: dict[str, str] = retry_with_answers(["200"])
+    assert result["tries"] == "1" and result["problem"] == "", "sent on the first try"
+
+
+def test_retry_2_503_503_200_is_three_tries_and_sent() -> None:
+    result: dict[str, str] = retry_with_answers(["503", "503", "200"])
+    assert result["tries"] == "3" and result["status_code"] == "200", "sent on the third try"
+
+
+def test_retry_3_three_503s_gives_up_with_503() -> None:
+    result: dict[str, str] = retry_with_answers(["503", "503", "503", "200"])
+    assert result["tries"] == "3" and result["status_code"] == "503", "gave up after 3 tries, never a 4th"
+
+
+def test_retry_4_429_then_200_is_two_tries() -> None:
+    result: dict[str, str] = retry_with_answers(["429", "200"])
+    assert result["tries"] == "2" and result["status_code"] == "200", "a 429 is tried again"
+
+
+def test_retry_5_no_connection_then_200_is_two_tries() -> None:
+    result: dict[str, str] = retry_with_answers(["", "200"])
+    assert result["tries"] == "2" and result["status_code"] == "200", "no connection is tried again"
+
+
+def test_retry_6_a_400_is_never_retried() -> None:
+    result: dict[str, str] = retry_with_answers(["400", "200"])
+    assert result["tries"] == "1" and result["status_code"] == "400", "a 4xx is never retried"
+
+
+def test_retry_7_a_422_is_never_retried() -> None:
+    result: dict[str, str] = retry_with_answers(["422", "200"])
+    assert result["tries"] == "1" and result["status_code"] == "422", "a 4xx is never retried"
+
+
+def test_retry_8_the_waits_grow_0_1_then_0_2() -> None:
+    record: dict[str, list[float]] = {"waits": []}
+    count: dict[str, int] = {"tries": 0}
+
+    async def busy() -> dict[str, str]:
+        count["tries"] += 1
+        return {"status_code": "503", "id": "", "problem": "busy"}
+
+    async def write_down(seconds: float) -> None:
+        record["waits"] = record["waits"] + [seconds]
+
+    asyncio.run(send_with_retry(busy, write_down, 3, 0.1))
+    assert record["waits"] == [0.1, 0.2], "waits double, and only between tries"
+
+
+# Step 18: the idempotency key (the learner's rows 9 and 10): made from the issue and the recipient
+def test_key_9_is_the_issue_name_and_the_recipient() -> None:
+    assert idempotency_key("issues/issue-01.md", "ayesha.khan@example.com") == "issue-01/ayesha.khan@example.com"
+
+
+def test_key_10_another_recipient_gets_another_key() -> None:
+    first: str = idempotency_key("issues/issue-01.md", "ayesha.khan@example.com")
+    assert idempotency_key("issues/issue-01.md", "omar@example.com") != first, "one key per recipient"
+
+
+# (By hand, against the practice server: the same key twice sends one email, and the same key with another subject
+#  gets a 409 "The idempotency key was used with a different request".)
