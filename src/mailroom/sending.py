@@ -74,7 +74,11 @@ def send_email(settings: dict[str, str], body: dict[str, str]) -> dict[str, str]
 def result_of(response: httpx.Response) -> dict[str, str]:
     """Promise: the status code (as text), the new email's id, and "problem": "" when it worked,
     otherwise the server's refusal as one plain sentence (never retried)."""
-    answer: dict[str, str] = response.json()
+    answer: dict[str, str] = {}
+    try:
+        answer = response.json()
+    except ValueError:  # the body is not JSON (e.g. a busy server's web page): go on with the status code alone
+        answer = {}
     problem: str = ""
     if response.status_code >= 400:  # the server said no: handle it on purpose, never retry
         problem = describe_refusal(response.status_code, answer, "")
@@ -86,12 +90,15 @@ def plan_body(entry: dict[str, str]) -> dict[str, str]:
     return {"from": SENDER, "to": entry["to"], "subject": entry["subject"], "text": entry["text"]}
 
 
-async def send_email_async(settings: dict[str, str], body: dict[str, str], key: str) -> dict[str, str]:
+async def send_email_async(
+    settings: dict[str, str], body: dict[str, str], key: str, transport: httpx.AsyncBaseTransport | None = None
+) -> dict[str, str]:
     """Promise: one try of the same POST as send_email, with the idempotency key as a header (so a retry with the same
     key never sends the email twice), and a 10-second deadline. It can wait together with other sends (await it).
-    No connection or no answer in time gives status_code "". Both guards must be checked by the caller."""
+    No connection, no answer in time, or a connection that drops gives status_code "". `transport` is only for tests
+    (a fake network); left out, the real network is used. Both guards must be checked by the caller."""
     try:
-        async with httpx.AsyncClient(timeout=10) as client:  # httpx's async form; every call has a deadline
+        async with httpx.AsyncClient(timeout=10, transport=transport) as client:  # every call has a deadline
             response: httpx.Response = await client.post(
                 settings["url"] + "/emails",
                 headers={"Authorization": "Bearer " + settings["key"], "Idempotency-Key": key},
@@ -101,6 +108,9 @@ async def send_email_async(settings: dict[str, str], body: dict[str, str], key: 
         return {"status_code": "", "id": "", "problem": not_running(settings["url"])}
     except httpx.TimeoutException:  # no answer before the deadline
         return {"status_code": "", "id": "", "problem": "No answer from " + settings["url"] + " within 10 seconds."}
+    except httpx.TransportError:  # any other network failure, e.g. the line dropped after the email went out
+        problem: str = "The connection to " + settings["url"] + " dropped before the answer came."
+        return {"status_code": "", "id": "", "problem": problem}
     return result_of(response)
 
 

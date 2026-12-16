@@ -15,7 +15,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 - Domain: a "mailroom": features are decided together with the learner, one small step at a time.
 - **Lab guide (the steps we follow):** *Mailroom Lab*, 27 steps (0 to 26):
   <https://claude.ai/artifact/HTJs5oZWe7LXpqfDc3ZikM>. Each step is `#sN` (Step 8 is `#s8`).
-  **Lab progress: Steps 0 to 17 done (Step 17 fresh-session Check passed 2026-12-16: 2 out of 2; the gap found after it, `--at-once 0` hanging forever, is fixed tests-first). Part C continues; next is Step 18 (lesson 14.9).** Update this line as steps finish.
+  **Lab progress: Steps 0 to 18 done; Part C finished (Step 18 fresh-session Check 2026-12-16: 7 Pass, 2 gaps found, a dropped connection and a 503 web page, both fixed tests-first). Next is Part D, Step 19 (lesson 15.1), in a new thread: from Step 19 every change goes on a branch and a pull request.** Update this line as steps finish.
 
 ## 2. Where the learner is
 
@@ -451,7 +451,7 @@ Rules for the agent:
   `send_plan`: `--at-once N` windows (default 1 = one by one; 0 or less is refused with one sentence, exit 2), `--latency S` seconds waited before each request (stands in
   for the internet). Results come back in the plan's order; the command prints how many were sent and how long it took. (Lab Step 17)
 - **Retry only what can succeed later, and every send has an idempotency key.** The whole-plan `send` tries again only after
-  no connection, no answer in time, a 429 or a 5xx: at most 3 tries, waiting 0.1 s then 0.2 s; a 4xx is never retried. Each
+  no connection, no answer in time, a connection that drops (any `httpx.TransportError`), a 429 or a 5xx (even when its body is not JSON): at most 3 tries, waiting 0.1 s then 0.2 s; a 4xx is never retried. Each
   email carries `Idempotency-Key: <issue name>/<recipient>`, so a retry (or a second run) never sends it twice; the same key
   with a different email gets a 409. (Lab Step 18)
 - **Mailroom keeps httpx, not the SDK** (the learner's decision, Step 18 Investigate): with httpx the retry, the idempotency
