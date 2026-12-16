@@ -15,7 +15,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 - Domain: a "mailroom": features are decided together with the learner, one small step at a time.
 - **Lab guide (the steps we follow):** *Mailroom Lab*, 27 steps (0 to 26):
   <https://claude.ai/artifact/HTJs5oZWe7LXpqfDc3ZikM>. Each step is `#sN` (Step 8 is `#s8`).
-  **Lab progress: Steps 0 to 16 done (Step 16 fresh-session Check passed 2026-12-16: 4 out of 4; its two findings are fixed: the test comment, and the no-connection message now names the address tried). Part C continues; next is Step 17 (lesson 14.8).** Update this line as steps finish.
+  **Lab progress: Steps 0 to 17 done (Step 17 fresh-session Check passed 2026-12-16: 2 out of 2; the gap found after it, `--at-once 0` hanging forever, is fixed tests-first). Part C continues; next is Step 18 (lesson 14.9).** Update this line as steps finish.
 
 ## 2. Where the learner is
 
@@ -376,7 +376,7 @@ Rules for the agent:
   | `checks.py` | one check per rule in `docs/email-rules.md` (`check_subject`, …), each taking an `Issue`, and `check_issue`, which runs them all in order with line numbers (imports go one way: `checks` → `issue`) |
   | `plan.py` | the send plan: `dry_run` checks the issue first, then writes `<folder>/plan.json` (one `plan_entry` per subscriber, placeholders filled); `check_plan` reads a plan back through the `PlanEntry` model |
   | `sending.py` | talk to the practice mail server: `settings_from` (address and key, with practice defaults), the two guards `is_localhost` and `is_practice_address`, `email_body`, `send_email` (POST /emails), `fetch_email` (GET /emails/<id>, via `email_facts`), `describe_refusal` (one sentence per 4xx), and for the whole plan `plan_body` and `send_email_async` (httpx's async form) |
-  | `bulk.py` | send the whole plan: `send_plan(entries, send, at_once, latency)` waits for a free window (`asyncio.Semaphore`), waits the latency, then calls the sender it was handed; results in the plan's order. It never talks to the server itself, so tests hand it a fake sender |
+  | `bulk.py` | send the whole plan: `send_plan(entries, send, at_once, latency)` waits for a free window (`asyncio.Semaphore`), waits the latency, then calls the sender it was handed; results in the plan's order. It never talks to the server itself, so tests hand it a fake sender. `check_at_once` refuses fewer than 1 window (0 would hang forever) |
   | `commands.py` | the front door: reads the command line, reads today's date, prints, exits |
 
   Every other module gives values back with `return` and never prints. New code goes in the module
@@ -418,7 +418,7 @@ Rules for the agent:
   and exits `1`; no connection (`httpx.ConnectError`) names the address tried (`not_running(url)`) and how to start the practice server, exit `2`.
   No traceback for any of them. (Lab Step 16)
 - **Send with a limit on how many at once.** `send` (without `--dry-run`) sends one email per subscriber with
-  `send_plan`: `--at-once N` windows (default 1 = one by one), `--latency S` seconds waited before each request (stands in
+  `send_plan`: `--at-once N` windows (default 1 = one by one; 0 or less is refused with one sentence, exit 2), `--latency S` seconds waited before each request (stands in
   for the internet). Results come back in the plan's order; the command prints how many were sent and how long it took. (Lab Step 17)
 - **Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.** Only `csv_rows` knows the
   CSV column numbers; only `Issue` splits the issue text. (Lab Step 10)

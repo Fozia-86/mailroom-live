@@ -21,7 +21,7 @@ from mailroom.issue import Issue
 from mailroom.checks import check_issue
 from mailroom.signups import SignupResult, check_signups, describe_problem
 from mailroom.plan import dry_run, check_plan, plan_entry
-from mailroom.bulk import send_plan
+from mailroom.bulk import send_plan, check_at_once
 from mailroom.sending import settings_from, is_localhost, is_practice_address, email_body, send_email, fetch_email
 from mailroom.sending import plan_body, send_email_async
 
@@ -165,6 +165,9 @@ def main() -> None:
 def send_whole_plan(issue_path: str, run_date: str, latency: float, at_once: int) -> None:
     """Promise: check the issue, then send one email per subscriber to the practice server, at most `at_once`
     at the same time, waiting `latency` seconds before each request. Prints how many were sent and how long it took."""
+    if check_at_once(at_once):  # 0 windows would hang forever: refuse it before anything is sent
+        print(check_at_once(at_once))
+        sys.exit(2)
     settings: dict[str, str] = settings_from(os.environ.get("RESEND_API_URL"), os.environ.get("RESEND_API_KEY"))
     if not is_localhost(settings["url"]):  # guard 1, before any request goes out
         print("I only send to a server on localhost, not " + settings["url"] + ".")

@@ -20,3 +20,10 @@ async def send_plan(entries: list[dict[str, str]], send: Sender, at_once: int, l
     and give back one result per entry, in the plan's order."""
     door: asyncio.Semaphore = asyncio.Semaphore(at_once)  # `at_once` windows
     return await asyncio.gather(*[send_through_door(entry, send, door, latency) for entry in entries])
+
+
+def check_at_once(at_once: int) -> str:
+    """Promise: "" when `at_once` can work, otherwise one sentence. 0 windows would let nobody in: the send would hang forever."""
+    if at_once < 1:
+        return "--at-once must be at least 1, not " + str(at_once) + "."
+    return ""
