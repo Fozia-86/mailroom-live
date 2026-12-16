@@ -86,18 +86,21 @@ def plan_body(entry: dict[str, str]) -> dict[str, str]:
     return {"from": SENDER, "to": entry["to"], "subject": entry["subject"], "text": entry["text"]}
 
 
-async def send_email_async(settings: dict[str, str], body: dict[str, str]) -> dict[str, str]:
-    """Promise: the same as send_email (POST once, never retried, one plain sentence for a failure),
-    but it can wait together with other sends (await it). Both guards must be checked by the caller."""
+async def send_email_async(settings: dict[str, str], body: dict[str, str], key: str) -> dict[str, str]:
+    """Promise: one try of the same POST as send_email, with the idempotency key as a header (so a retry with the same
+    key never sends the email twice), and a 10-second deadline. It can wait together with other sends (await it).
+    No connection or no answer in time gives status_code "". Both guards must be checked by the caller."""
     try:
-        async with httpx.AsyncClient() as client:  # httpx's async form: the same request, with await in front
+        async with httpx.AsyncClient(timeout=10) as client:  # httpx's async form; every call has a deadline
             response: httpx.Response = await client.post(
                 settings["url"] + "/emails",
-                headers={"Authorization": "Bearer " + settings["key"]},
+                headers={"Authorization": "Bearer " + settings["key"], "Idempotency-Key": key},
                 json=body,
             )
     except httpx.ConnectError:  # nobody answered: the server is not running
         return {"status_code": "", "id": "", "problem": not_running(settings["url"])}
+    except httpx.TimeoutException:  # no answer before the deadline
+        return {"status_code": "", "id": "", "problem": "No answer from " + settings["url"] + " within 10 seconds."}
     return result_of(response)
 
 

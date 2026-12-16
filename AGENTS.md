@@ -329,12 +329,21 @@ No new Python features. This lesson is about **how much checking a piece of code
 - Not in the lesson (teach first if Step 18 needs it): adding the `resend` package, an **idempotency key**, growing waits
   between tries, `elif`, `try`/`except` on more than one named error
 
+### Taught with a PRIMM cycle in Step 18 (tutor-style, in Roman Urdu)
+
+- The SDK's own source answered the Predict: no retry anywhere, `timeout: int = 30` (2 out of 2 right)
+- **Idempotency key** = an order number on a parcel; the post office's notebook (`dict`) remembers it, so the same number
+  twice is sent once ("already sent"). `key in d` → `bool`, like `"piece" in text` (prediction half right, explained)
+- **Growing waits**: try → wait 0.1 → try → wait 0.2 → try → give up. 3 tries have only 2 waits = 0.3 s (predicted 0.7: explained)
+- `break`: leave the loop at once (shown in the retry example; the project code uses a `while` condition instead)
+- `text.removesuffix(".md")`: the twin of `removeprefix`, takes an ending off
+
 ### Not yet learned (teach first before using)
 
 Anything not listed above, including:
 `elif`, f-strings, other string methods (`.upper()`, …), slicing, `isinstance()`, tuples, sets, `try`/`except` (other than catching one named error such as `ValidationError` or `ValueError`),
 the `csv` module, inheritance, `input()`, `is None`, `range()`,
-`enumerate()`, list methods like `.append()`, `match`, external packages (other than `pydantic` and `httpx`).
+`enumerate()`, list methods like `.append()`, `match`, external packages (other than `pydantic`, `httpx` and `resend`).
 
 When in doubt whether something was taught: **ask the learner**, don't assume.
 
@@ -394,8 +403,10 @@ Rules for the agent:
   | `issue.py` | the `Issue` class: one issue split once into `subject`, `preview`, `body`, with `links` and `personalize(first_name)` |
   | `checks.py` | one check per rule in `docs/email-rules.md` (`check_subject`, …), each taking an `Issue`, and `check_issue`, which runs them all in order with line numbers (imports go one way: `checks` → `issue`) |
   | `plan.py` | the send plan: `dry_run` checks the issue first, then writes `<folder>/plan.json` (one `plan_entry` per subscriber, placeholders filled); `check_plan` reads a plan back through the `PlanEntry` model |
-  | `sending.py` | talk to the practice mail server: `settings_from` (address and key, with practice defaults), the two guards `is_localhost` and `is_practice_address`, `email_body`, `send_email` (POST /emails), `fetch_email` (GET /emails/<id>, via `email_facts`), `describe_refusal` (one sentence per 4xx), and for the whole plan `plan_body` and `send_email_async` (httpx's async form) |
+  | `sending.py` | talk to the practice mail server: `settings_from` (address and key, with practice defaults), the two guards `is_localhost` and `is_practice_address`, `email_body`, `send_email` (POST /emails), `fetch_email` (GET /emails/<id>, via `email_facts`), `describe_refusal` (one sentence per 4xx), and for the whole plan `plan_body` and `send_email_async` (httpx's async form, one try with an `Idempotency-Key` header and a 10-second deadline) |
   | `bulk.py` | send the whole plan: `send_plan(entries, send, at_once, latency)` waits for a free window (`asyncio.Semaphore`), waits the latency, then calls the sender it was handed; results in the plan's order. It never talks to the server itself, so tests hand it a fake sender. `check_at_once` refuses fewer than 1 window (0 would hang forever) |
+  | `retry.py` | try again only when it can help: `worth_retrying` (no connection or no answer in time, 429, 5xx; never a 4xx), `send_with_retry(attempt, sleep, tries, first_wait)` (at most 3 tries, waits 0.1 then 0.2), and `idempotency_key(issue_path, to)` (`issue-01/ayesha.khan@example.com`). Handed its workers, so tests use fakes |
+  | `sdk_sending.py` | the same one-email send written with the official `resend` SDK, kept side by side for comparison; our localhost guard runs before it (the SDK alone goes to the real `api.resend.com`) |
   | `commands.py` | the front door: reads the command line, reads today's date, prints, exits |
 
   Every other module gives values back with `return` and never prints. New code goes in the module
@@ -432,16 +443,20 @@ Rules for the agent:
 - **The key and the address come from the environment. Sending works only against localhost.** `RESEND_API_URL` and
   `RESEND_API_KEY` are read only in `commands.py` (defaults `http://localhost:4000` and `re_practice`). Before any request,
   two guards refuse a server that is not localhost (an address with an `@` is refused too) and a recipient not at `@example.com` or `@resend.dev`: one sentence, exit 2. (Lab Step 15)
-- **Handle each status on purpose. Never retry a 4xx.** Every request goes out once. A 4xx becomes one plain sentence
+- **Handle each status on purpose. Never retry a 4xx.** `send-one` sends its request once; the whole-plan `send` retries only what is worth it (see Step 18). A 4xx becomes one plain sentence
   (`describe_refusal`: 401 says check `RESEND_API_KEY`, 404 says the id is unknown, any other shows the server's `message`)
   and exits `1`; no connection (`httpx.ConnectError`) names the address tried (`not_running(url)`) and how to start the practice server, exit `2`.
   No traceback for any of them. (Lab Step 16)
 - **Send with a limit on how many at once.** `send` (without `--dry-run`) sends one email per subscriber with
   `send_plan`: `--at-once N` windows (default 1 = one by one; 0 or less is refused with one sentence, exit 2), `--latency S` seconds waited before each request (stands in
   for the internet). Results come back in the plan's order; the command prints how many were sent and how long it took. (Lab Step 17)
+- **Retry only what can succeed later, and every send has an idempotency key.** The whole-plan `send` tries again only after
+  no connection, no answer in time, a 429 or a 5xx: at most 3 tries, waiting 0.1 s then 0.2 s; a 4xx is never retried. Each
+  email carries `Idempotency-Key: <issue name>/<recipient>`, so a retry (or a second run) never sends it twice; the same key
+  with a different email gets a 409. (Lab Step 18)
 - **Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.** Only `csv_rows` knows the
   CSV column numbers; only `Issue` splits the issue text. (Lab Step 10)
-- Keep it simple: plain functions, lists, dicts and the classes above (plus `PlanEntry` in `plan.py`). No other classes or libraries until taught (`pydantic` and `httpx` are the only outside packages).
+- Keep it simple: plain functions, lists, dicts and the classes above (plus `PlanEntry` in `plan.py`). No other classes or libraries until taught (`pydantic`, `httpx` and `resend` are the only outside packages; `resend` is only used in `sdk_sending.py`).
 - The learner writes predictions in `notes/predictions.md` before any code, and keeps a concept recap in `notes/concepts.md`.
 
 Commands:

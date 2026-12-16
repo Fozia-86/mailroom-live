@@ -22,6 +22,7 @@ from mailroom.checks import check_issue
 from mailroom.signups import SignupResult, check_signups, describe_problem
 from mailroom.plan import dry_run, check_plan, plan_entry
 from mailroom.bulk import send_plan, check_at_once
+from mailroom.retry import send_with_retry, idempotency_key
 from mailroom.sending import settings_from, is_localhost, is_practice_address, email_body, send_email, fetch_email
 from mailroom.sending import plan_body, send_email_async
 
@@ -186,7 +187,12 @@ def send_whole_plan(issue_path: str, run_date: str, latency: float, at_once: int
             sys.exit(2)
 
     async def real_send(entry: dict[str, str]) -> dict[str, str]:  # the real worker: talks to the server
-        return await send_email_async(settings, plan_body(entry))
+        key: str = idempotency_key(issue_path, entry["to"])  # the same email always carries the same key
+
+        async def one_try() -> dict[str, str]:
+            return await send_email_async(settings, plan_body(entry), key)
+
+        return await send_with_retry(one_try, asyncio.sleep, 3, 0.1)  # at most 3 tries, waits 0.1 then 0.2
 
     start: float = time.perf_counter()  # the stopwatch
     results: list[dict[str, str]] = asyncio.run(send_plan(entries, real_send, at_once, latency))
