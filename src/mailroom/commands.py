@@ -19,7 +19,7 @@ from mailroom.issue import Issue
 from mailroom.checks import check_issue
 from mailroom.signups import SignupResult, check_signups, describe_problem
 from mailroom.plan import dry_run, check_plan
-from mailroom.sending import settings_from, is_localhost, is_practice_address, email_body, send_email, email_status
+from mailroom.sending import settings_from, is_localhost, is_practice_address, email_body, send_email, fetch_email
 
 
 def main() -> None:
@@ -130,7 +130,9 @@ def main() -> None:
         sent: dict[str, str] = send_email(settings, email_body(one_issue, to))
         print("status code:", sent["status_code"])
         print("id:", sent["id"])
-        print("status:", email_status(settings, sent["id"]))
+        facts: dict[str, str] = fetch_email(settings, sent["id"])
+        print("status:", facts["status"])
+        print("created at:", facts["created_at"])
         sys.exit(0)
     if command == "check":
         issue_path: str = sys.argv[2]  # the word after "check": which issue file to check

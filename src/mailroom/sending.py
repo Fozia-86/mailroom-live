@@ -48,11 +48,17 @@ def send_email(settings: dict[str, str], body: dict[str, str]) -> dict[str, str]
     return {"status_code": str(response.status_code), "id": answer.get("id", "")}
 
 
-def email_status(settings: dict[str, str], email_id: str) -> str:
-    """Promise: GET <url>/emails/<id> and give back what the server says became of that email, e.g. "delivered"."""
+def email_facts(answer: dict[str, str]) -> dict[str, str]:
+    """Promise: from the server's answer about one email, only its status and when it was created,
+    both exactly as the server wrote them (created_at is ISO text in UTC, e.g. "2026-12-16T08:17:18.630Z")."""
+    return {"status": answer.get("status", ""), "created_at": answer.get("created_at", "")}
+
+
+def fetch_email(settings: dict[str, str], email_id: str) -> dict[str, str]:
+    """Promise: GET <url>/emails/<id> and give back what the server says about that email: its status and created_at."""
     response: httpx.Response = httpx.get(
         settings["url"] + "/emails/" + email_id,
         headers={"Authorization": "Bearer " + settings["key"]},
     )
     answer: dict[str, str] = response.json()
-    return answer.get("status", "")
+    return email_facts(answer)
