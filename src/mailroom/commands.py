@@ -1,7 +1,9 @@
 # commands.py: the front door. The only module that reads the command line, reads today's date, or prints.
 
+import asyncio
 import os
 import sys
+import time
 from datetime import date
 
 from mailroom.subscribers import (
@@ -18,8 +20,10 @@ from mailroom.dates import next_send
 from mailroom.issue import Issue
 from mailroom.checks import check_issue
 from mailroom.signups import SignupResult, check_signups, describe_problem
-from mailroom.plan import dry_run, check_plan
+from mailroom.plan import dry_run, check_plan, plan_entry
+from mailroom.bulk import send_plan
 from mailroom.sending import settings_from, is_localhost, is_practice_address, email_body, send_email, fetch_email
+from mailroom.sending import plan_body, send_email_async
 
 
 def main() -> None:
@@ -33,6 +37,8 @@ def main() -> None:
     is_dry_run: bool = False
     from_plan: str = ""
     to: str = ""
+    latency: str = "0"
+    at_once: str = "1"
     previous: str = ""
     for word in sys.argv:
         if word == "--dry-run":
@@ -47,6 +53,10 @@ def main() -> None:
             from_plan = word
         if previous == "--to":
             to = word
+        if previous == "--latency":
+            latency = word
+        if previous == "--at-once":
+            at_once = word
         previous = word
 
     # The ONLY place today's date is read, and only when --run-date was left out
@@ -99,9 +109,8 @@ def main() -> None:
         sys.exit(0)
     if command == "send":
         send_path: str = sys.argv[2]  # the word after "send": which issue file to send
-        if not is_dry_run:  # real sending comes in Step 15
-            print("Only a dry run works for now: add --dry-run.")
-            sys.exit(2)  # could not even start
+        if not is_dry_run:  # the real send (Step 17): the whole plan, one by one or several at once
+            send_whole_plan(send_path, run_date, float(latency), int(at_once))
         send_issue: Issue = Issue(read_subscribers(send_path))
         everyone: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
         send_problems: list[str] = dry_run(send_issue, everyone, run_date, "outbox")
@@ -152,6 +161,45 @@ def main() -> None:
         print("OK")
         sys.exit(0)  # tell the terminal "passed" (exit code 0)
 
+
+def send_whole_plan(issue_path: str, run_date: str, latency: float, at_once: int) -> None:
+    """Promise: check the issue, then send one email per subscriber to the practice server, at most `at_once`
+    at the same time, waiting `latency` seconds before each request. Prints how many were sent and how long it took."""
+    settings: dict[str, str] = settings_from(os.environ.get("RESEND_API_URL"), os.environ.get("RESEND_API_KEY"))
+    if not is_localhost(settings["url"]):  # guard 1, before any request goes out
+        print("I only send to a server on localhost, not " + settings["url"] + ".")
+        sys.exit(2)
+    issue: Issue = Issue(read_subscribers(issue_path))
+    problems: list[str] = check_issue(issue)
+    if problems:  # the issue fails the check: nothing is sent
+        for problem in problems:
+            print(problem)
+        sys.exit(1)
+    everyone: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
+    entries: list[dict[str, str]] = [plan_entry(issue, subscriber, run_date) for subscriber in everyone]
+    for entry in entries:  # guard 2, before any request goes out
+        if not is_practice_address(entry["to"]):
+            print("I only send to @example.com or @resend.dev addresses, not " + entry["to"] + ".")
+            sys.exit(2)
+
+    async def real_send(entry: dict[str, str]) -> dict[str, str]:  # the real worker: talks to the server
+        return await send_email_async(settings, plan_body(entry))
+
+    start: float = time.perf_counter()  # the stopwatch
+    results: list[dict[str, str]] = asyncio.run(send_plan(entries, real_send, at_once, latency))
+    seconds: float = round(time.perf_counter() - start, 1)
+    sent_count: int = 0
+    n: int = 0  # results come back in the plan's order, so results[n] belongs to entries[n]
+    while n < len(results):
+        if results[n]["problem"]:
+            print(entries[n]["to"] + ": " + results[n]["problem"])
+        else:
+            sent_count += 1
+        n += 1
+    print("sent", sent_count, "of", len(entries), "emails in", seconds, "seconds,", at_once, "at a time")
+    if sent_count < len(entries):
+        sys.exit(1)
+    sys.exit(0)
 
 
 # Front door: only runs when this file is run directly, not when imported

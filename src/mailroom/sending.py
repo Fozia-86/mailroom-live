@@ -68,11 +68,37 @@ def send_email(settings: dict[str, str], body: dict[str, str]) -> dict[str, str]
         )
     except httpx.ConnectError:  # nobody answered: the server is not running
         return {"status_code": "", "id": "", "problem": not_running(settings["url"])}
+    return result_of(response)
+
+
+def result_of(response: httpx.Response) -> dict[str, str]:
+    """Promise: the status code (as text), the new email's id, and "problem": "" when it worked,
+    otherwise the server's refusal as one plain sentence (never retried)."""
     answer: dict[str, str] = response.json()
     problem: str = ""
     if response.status_code >= 400:  # the server said no: handle it on purpose, never retry
         problem = describe_refusal(response.status_code, answer, "")
     return {"status_code": str(response.status_code), "id": answer.get("id", ""), "problem": problem}
+
+
+def plan_body(entry: dict[str, str]) -> dict[str, str]:
+    """Promise: the request body for one plan entry: our practice sender, plus the entry's to, subject and text."""
+    return {"from": SENDER, "to": entry["to"], "subject": entry["subject"], "text": entry["text"]}
+
+
+async def send_email_async(settings: dict[str, str], body: dict[str, str]) -> dict[str, str]:
+    """Promise: the same as send_email (POST once, never retried, one plain sentence for a failure),
+    but it can wait together with other sends (await it). Both guards must be checked by the caller."""
+    try:
+        async with httpx.AsyncClient() as client:  # httpx's async form: the same request, with await in front
+            response: httpx.Response = await client.post(
+                settings["url"] + "/emails",
+                headers={"Authorization": "Bearer " + settings["key"]},
+                json=body,
+            )
+    except httpx.ConnectError:  # nobody answered: the server is not running
+        return {"status_code": "", "id": "", "problem": not_running(settings["url"])}
+    return result_of(response)
 
 
 def email_facts(answer: dict[str, str]) -> dict[str, str]:

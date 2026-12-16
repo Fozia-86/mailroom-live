@@ -300,6 +300,16 @@ No new Python features. This lesson is about **how much checking a piece of code
   deadline; check that every async call is awaited
 - Not in the lesson (teach first if Step 17 needs it): a **limit on how many run at once** (e.g. `asyncio.Semaphore`), and timing a run with a clock
 
+### Taught with a PRIMM cycle in Step 17 (tutor-style, in Roman Urdu)
+
+- `await` one after the other vs `asyncio.gather(...)` together: 0.6 s vs 0.3 s, results in the order handed in (order right, times explained)
+- `asyncio.Semaphore(2)` = a bank with 2 windows; `async with door:` waits for a free window, does the work, leaves the window.
+  6 jobs of 0.3 s through 2 windows = 3 rounds = 0.9 s (predicted 1.8, the one-by-one time; explained)
+- `time.perf_counter()` = a stopwatch: read it before and after, the difference is the seconds
+- A function handed in as an argument (a "worker"): `say("hello", shout)` has no `()` after `shout`; `say` calls it inside
+  (`hello!` / `hello...`, half right, explained). Tests hand `send_plan` a fake worker, the real command hands it `real_send`
+- `*[...]` spreads a list out into separate items for `gather`
+
 ### Not yet learned (teach first before using)
 
 Anything not listed above, including:
@@ -365,7 +375,8 @@ Rules for the agent:
   | `issue.py` | the `Issue` class: one issue split once into `subject`, `preview`, `body`, with `links` and `personalize(first_name)` |
   | `checks.py` | one check per rule in `docs/email-rules.md` (`check_subject`, …), each taking an `Issue`, and `check_issue`, which runs them all in order with line numbers (imports go one way: `checks` → `issue`) |
   | `plan.py` | the send plan: `dry_run` checks the issue first, then writes `<folder>/plan.json` (one `plan_entry` per subscriber, placeholders filled); `check_plan` reads a plan back through the `PlanEntry` model |
-  | `sending.py` | talk to the practice mail server: `settings_from` (address and key, with practice defaults), the two guards `is_localhost` and `is_practice_address`, `email_body`, `send_email` (POST /emails), `fetch_email` (GET /emails/<id>, via `email_facts`), `describe_refusal` (one sentence per 4xx) |
+  | `sending.py` | talk to the practice mail server: `settings_from` (address and key, with practice defaults), the two guards `is_localhost` and `is_practice_address`, `email_body`, `send_email` (POST /emails), `fetch_email` (GET /emails/<id>, via `email_facts`), `describe_refusal` (one sentence per 4xx), and for the whole plan `plan_body` and `send_email_async` (httpx's async form) |
+  | `bulk.py` | send the whole plan: `send_plan(entries, send, at_once, latency)` waits for a free window (`asyncio.Semaphore`), waits the latency, then calls the sender it was handed; results in the plan's order. It never talks to the server itself, so tests hand it a fake sender |
   | `commands.py` | the front door: reads the command line, reads today's date, prints, exits |
 
   Every other module gives values back with `return` and never prints. New code goes in the module
@@ -406,6 +417,9 @@ Rules for the agent:
   (`describe_refusal`: 401 says check `RESEND_API_KEY`, 404 says the id is unknown, any other shows the server's `message`)
   and exits `1`; no connection (`httpx.ConnectError`) names the address tried (`not_running(url)`) and how to start the practice server, exit `2`.
   No traceback for any of them. (Lab Step 16)
+- **Send with a limit on how many at once.** `send` (without `--dry-run`) sends one email per subscriber with
+  `send_plan`: `--at-once N` windows (default 1 = one by one), `--latency S` seconds waited before each request (stands in
+  for the internet). Results come back in the plan's order; the command prints how many were sent and how long it took. (Lab Step 17)
 - **Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.** Only `csv_rows` knows the
   CSV column numbers; only `Issue` splits the issue text. (Lab Step 10)
 - Keep it simple: plain functions, lists, dicts and the classes above (plus `PlanEntry` in `plan.py`). No other classes or libraries until taught (`pydantic` and `httpx` are the only outside packages).
@@ -418,6 +432,7 @@ uv run mailroom subscribers                 # run a command: subscribers, next-s
 uv run mailroom send <issue> --dry-run --run-date 2026-12-07   # write outbox/plan.json (nothing is sent yet)
 uv run mailroom send --from-plan outbox/plan.json            # read a plan back and check every entry again
 uv run mailroom send-one issues/issue-01.md --to delivered@resend.dev   # one email to the practice server (start it first: npx emulate@0.12.3 start --service resend)
+uv run mailroom send issues/issue-01.md --run-date 2026-12-07 --latency 0.3 --at-once 5   # send the whole plan, 5 at a time
 uv run pytest                               # tests: must all pass before any commit
 uv run pyright                              # type check: must show 0 errors before any commit
 ```
