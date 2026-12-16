@@ -3,6 +3,7 @@
 # pytest finds every function whose name starts with "test_" and runs it.
 # A test passes if none of its asserts fail.
 
+import asyncio
 import json
 import os
 
@@ -13,6 +14,7 @@ from mailroom.checks import check_subject, check_preview, check_link, check_foot
 from mailroom.issue import Issue
 from mailroom.signups import SignupResult, check_signups, describe_problem
 from mailroom.plan import dry_run, check_plan
+from mailroom.bulk import send_plan
 from mailroom.sending import settings_from, is_localhost, is_practice_address, email_body, email_facts, describe_refusal, send_email
 
 
@@ -578,3 +580,38 @@ def test_a_401_says_the_key_was_refused_and_what_to_check() -> None:
     answer: dict[str, str] = {"name": "missing_api_key", "message": "Missing API key in the authorization header"}
     assert describe_refusal(401, answer, "") == "The key was refused (401). Check RESEND_API_KEY.", "what to fix"
 
+
+
+# Step 17: send the whole plan, at most N at once (the learner's cases). The tests use a fake sender ("nakli worker"),
+# so they need no server. The fake waits a little, like a real server does.
+def test_sending_at_once_keeps_the_plan_s_order() -> None:
+    entries: list[dict[str, str]] = [  # the first one waits longest, so it finishes LAST
+        {"to": "a@example.com", "wait": "0.03"},
+        {"to": "b@example.com", "wait": "0.02"},
+        {"to": "c@example.com", "wait": "0.01"},
+    ]
+
+    async def fake_send(entry: dict[str, str]) -> dict[str, str]:
+        await asyncio.sleep(float(entry["wait"]))
+        return {"to": entry["to"]}
+
+    results: list[dict[str, str]] = asyncio.run(send_plan(entries, fake_send, 5, 0.0))
+    assert [result["to"] for result in results] == ["a@example.com", "b@example.com", "c@example.com"], "the plan's order"
+
+
+def test_never_more_than_5_run_at_once() -> None:
+    entries: list[dict[str, str]] = [{"to": sub.email} for sub in parse_subscribers(read_subscribers("data/subscribers.csv"))]
+    count: dict[str, int] = {"running": 0, "most": 0}  # the fake counts how many sends run at the same time
+
+    async def fake_send(entry: dict[str, str]) -> dict[str, str]:
+        count["running"] += 1
+        if count["running"] > count["most"]:
+            count["most"] = count["running"]
+        await asyncio.sleep(0.01)  # a server takes a moment
+        count["running"] -= 1
+        return {"to": entry["to"]}
+
+    results: list[dict[str, str]] = asyncio.run(send_plan(entries, fake_send, 5, 0.0))
+    assert len(results) == 24, "every subscriber is sent to"
+    assert count["most"] <= 5, "never more than 5 at once"
+    assert count["most"] == 5, "really 5 at once, not one by one (the learner's red-team case)"
