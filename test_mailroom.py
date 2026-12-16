@@ -548,8 +548,8 @@ def test_a_localhost_address_hiding_another_server_after_an_at_sign_is_refused()
 
 
 # Step 16: when the server says no (the learner's cases). Each failure is handled on purpose, and a 4xx is never retried.
-# None of these tests needs the server. (By hand, with the server running: send-one without a subject prints the
-# server's message; with the server stopped it prints how to start it. No traceback in either case.)
+# None of these tests needs the server. (By hand: send-one without a subject prints `subject missing`, because our own
+# check stops it before the server; with the server stopped it prints how to start it. No traceback in either case.)
 def test_a_422_shows_the_server_s_own_message() -> None:
     answer: dict[str, str] = {"name": "validation_error", "message": "Missing required field: subject"}
     assert describe_refusal(422, answer, "") == "Missing required field: subject", "the server's message"
@@ -560,13 +560,16 @@ def test_a_404_says_the_id_is_unknown() -> None:
     assert describe_refusal(404, answer, "does-not-exist") == "No email with the id does-not-exist.", "the id is unknown"
 
 
-def test_no_connection_says_the_practice_server_is_not_running_and_how_to_start_it() -> None:
+# Step 16 Check finding (the learner's new answer): the message names the address Mailroom tried,
+# so a wrong address (server running on 4000, but we knocked on 4999) is easy to spot.
+def test_no_connection_names_the_address_tried_and_how_to_start_the_server() -> None:
     settings: dict[str, str] = {"url": "http://localhost:4999", "key": "re_practice"}  # nothing runs on port 4999
     body: dict[str, str] = {"from": "onboarding@resend.dev", "to": "delivered@resend.dev", "subject": "Hi", "text": "Hi there"}
     sent: dict[str, str] = send_email(settings, body)
     assert sent["problem"] == (
-        "The practice server is not running. Start it with: npx emulate@0.12.3 start --service resend"
-    ), "no traceback: one sentence that says how to start it"
+        "Nothing answered at http://localhost:4999. Is the practice server running? "
+        "Start it with: npx emulate@0.12.3 start --service resend"
+    ), "no traceback: one sentence that names the address and says how to start the server"
 
 
 # Step 16 Modify: a 401 means the key was refused. The learner's choice (B): our own sentence that says what to fix.
