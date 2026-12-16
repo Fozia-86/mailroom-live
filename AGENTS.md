@@ -19,7 +19,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 
 ## 2. Where the learner is
 
-**Completed: up to and including lesson 14.7.** Update this line whenever the learner finishes a lesson.
+**Completed: up to and including lesson 14.8.** Update this line whenever the learner finishes a lesson.
 
 | Lesson | Title |
 | --- | --- |
@@ -42,9 +42,10 @@ The agent writes code; the learner reads, predicts, checks and directs.
 | 14.5 | What a schema lets through |
 | 14.6 | Errors as design |
 | 14.7 | JSON and REST APIs |
+| 14.8 | Async and await |
 
 Coming next (NOT yet learned):
-13.13 How today's tools realize it · Lab 13 · the rest of Chapter 14 (async, SDK code).
+13.13 How today's tools realize it · Lab 13 · the rest of Chapter 14 (14.9 SDK code).
 
 ## 3. The concept boundary (most important rule)
 
@@ -280,12 +281,31 @@ No new Python features. This lesson is about **how much checking a piece of code
   (1 out of 3: read it from the right; `ali@example.com.evil.org` does NOT end with `@example.com`)
 - ISO times from a server end in `Z` = UTC; Pakistan is UTC+5 (`08:17Z` is 1:17 PM). Shown as the server wrote them (learner's choice)
 
+### Learned in 14.8 (Async and await) (the learner said 14.8 is done 2026-12-16; no PRIMM cycle on these yet in this repo: teach each one tutor-style, with a mailroom analogy and a tiny example, before using it)
+
+- Most of a program's time is **waiting** (for a server, a file, a database). The lesson's picture: two errands, a dry
+  cleaner and a pharmacy; hand in both, take a ticket at each, and the total is the longest wait, not the two added up
+- `await`: "pause here until the result is ready, then go on with it". A function that uses `await` is marked `async def`;
+  `asyncio.run(main())` starts it (`import asyncio`). `await asyncio.sleep(0.3)` stands in for a slow call
+- Two `await`s in a row wait **one after the other**: the times add up (300 + 300 = about 600 ms)
+- A call **without** `await` gives back a **ticket** (a **coroutine**) at once, not the result. `await asyncio.gather(a(), b())`
+  waits for all the tickets **together**: the total is one wait (about 300 ms), and the results come back **in the order handed in**
+- Run calls at the same time **only when neither needs the other's answer** (page 1 must come before page 2)
+- Every network call needs a **deadline**: `async with asyncio.timeout(0.2):` limits every line indented under it; a wait still
+  going after it stops with an error that `try`/`except` can catch. A call with no limit can wait forever
+- **Forgetting `await`** in Python: the call never happens (only the order was filled in), and Python warns
+  "coroutine ... was never awaited". Check every call to an `async` function has `await`, unless it is handed to `gather`
+- httpx has the same request in an async form, with `await` in front (`httpx.AsyncClient`)
+- Operating rule: run slow calls at the same time only when they do not depend on each other; give every network call a
+  deadline; check that every async call is awaited
+- Not in the lesson (teach first if Step 17 needs it): a **limit on how many run at once** (e.g. `asyncio.Semaphore`), and timing a run with a clock
+
 ### Not yet learned (teach first before using)
 
 Anything not listed above, including:
 `elif`, f-strings, other string methods (`.upper()`, …), slicing, `isinstance()`, tuples, sets, `try`/`except` (other than catching one named error such as `ValidationError` or `ValueError`),
 the `csv` module, inheritance, `input()`, `is None`, `range()`,
-`enumerate()`, list methods like `.append()`, `match`, async, external packages (other than `pydantic` and `httpx`).
+`enumerate()`, list methods like `.append()`, `match`, external packages (other than `pydantic` and `httpx`).
 
 When in doubt whether something was taught: **ask the learner**, don't assume.
 

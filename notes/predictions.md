@@ -386,3 +386,9 @@ My prediction (before any code): 1. no file: A. 2. wrong columns: A. 3. a bad da
 - Modify: a 401 from the real service cannot happen (the localhost guard stops the request first). If a 401 ever comes,
   my choice (B): our own sentence `The key was refused (401). Check RESEND_API_KEY.`
 
+
+### Step 17 (Twenty-four at once, five at a time): Predict
+
+With `--latency 0.3` (a 0.3-second wait before each request):
+- (a) 24 emails one by one: **7.2 seconds** (24 × 0.3)
+- (b) five at a time: **1.5 seconds** (24 emails = 5 rounds of up to 5, 5 × 0.3)
