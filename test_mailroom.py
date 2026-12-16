@@ -3,12 +3,16 @@
 # pytest finds every function whose name starts with "test_" and runs it.
 # A test passes if none of its asserts fail.
 
+import json
+import os
+
 from mailroom.subscribers import Subscriber, read_subscribers, parse_subscribers, count_emails, count_group, count_consent
 from mailroom.subscribers import count_joined_since, count_joined_between, csv_rows
 from mailroom.dates import next_send
 from mailroom.checks import check_subject, check_preview, check_link, check_footer, check_issue
 from mailroom.issue import Issue
 from mailroom.signups import SignupResult, check_signups, describe_problem
+from mailroom.plan import dry_run
 
 
 # Behavior 1
@@ -416,3 +420,40 @@ def test_a_row_with_too_few_columns_is_reported_and_the_next_row_is_still_checke
     results: list[SignupResult] = check_signups(text, "2026-11-20")
     assert describe_problem(results[0]) == "line 2 Amir: wrong number of columns: expected 6, found 3", "Amir's short row"
     assert results[1].first_name == "Zara" and results[1].accepted, "Zara's good row after it is still checked"
+
+
+# Step 14: the dry run (the learner's cases and answers). dry_run writes <folder>/plan.json only if the issue passes the check.
+# (By hand: `uv run mailroom send issues/issue-01.md --dry-run --run-date 2026-12-07` exits 0; with a failing issue,
+#  it prints the problems, `echo $?` prints `1`, and no plan.json is written.)
+def test_a_dry_run_of_issue_01_writes_24_entries() -> None:
+    issue: Issue = Issue(read_subscribers("issues/issue-01.md"))
+    subscribers: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
+    problems: list[str] = dry_run(issue, subscribers, "2026-12-07", "outbox")
+    plan: list[dict[str, str]] = json.loads(read_subscribers("outbox/plan.json"))
+    assert problems == [], "issue-01 passes the check"
+    assert len(plan) == 24, "one entry per subscriber: 24"
+
+
+def test_the_first_entry_goes_to_ayesha_with_every_placeholder_filled() -> None:
+    issue: Issue = Issue(read_subscribers("issues/issue-01.md"))
+    subscribers: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
+    dry_run(issue, subscribers, "2026-12-07", "outbox")
+    plan: list[dict[str, str]] = json.loads(read_subscribers("outbox/plan.json"))
+    first: dict[str, str] = plan[0]
+    assert first["to"] == "ayesha.khan@example.com", "the first entry goes to Ayesha"
+    assert "Hi Ayesha" in first["text"], "the greeting has her first name"
+    assert first["run_date"] == "2026-12-07", "the run date is ISO text"
+    assert "{{" not in first["text"], "no {{...}} placeholder is left"
+
+
+def test_an_issue_that_fails_the_check_writes_no_plan() -> None:
+    folder: str = "outbox/failing-issue"
+    if os.path.exists(folder + "/plan.json"):  # start clean: no plan.json from an earlier run
+        os.remove(folder + "/plan.json")
+    text: str = read_subscribers("issues/issue-01.md").replace(
+        "Subject: The Steep Club opens Monday", "Subject: Your Steep Club box ships on Monday with fresh teas"
+    )  # a 51-character subject: one over the limit
+    subscribers: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
+    problems: list[str] = dry_run(Issue(text), subscribers, "2026-12-07", folder)
+    assert not problems == [], "the too-long subject is a problem"
+    assert not os.path.exists(folder + "/plan.json"), "no plan is written"
