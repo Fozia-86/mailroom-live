@@ -12,7 +12,7 @@ from mailroom.dates import next_send
 from mailroom.checks import check_subject, check_preview, check_link, check_footer, check_issue
 from mailroom.issue import Issue
 from mailroom.signups import SignupResult, check_signups, describe_problem
-from mailroom.plan import dry_run
+from mailroom.plan import dry_run, check_plan
 
 
 # Behavior 1
@@ -457,3 +457,35 @@ def test_an_issue_that_fails_the_check_writes_no_plan() -> None:
     problems: list[str] = dry_run(Issue(text), subscribers, "2026-12-07", folder)
     assert not problems == [], "the too-long subject is a problem"
     assert not os.path.exists(folder + "/plan.json"), "no plan is written"
+
+
+# Step 14 Modify: --from-plan reads plan.json back through the PlanEntry model and checks it again (the learner's cases).
+# A file can be edited by hand after it was written, so JSON read from a file is outside data.
+# (By hand: `uv run mailroom send --from-plan outbox/plan.json` prints OK and exits 0; with a problem it prints it and exits 1.)
+def test_the_real_plan_from_issue_01_has_no_problems() -> None:
+    issue: Issue = Issue(read_subscribers("issues/issue-01.md"))
+    subscribers: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
+    dry_run(issue, subscribers, "2026-12-07", "outbox/from-plan")
+    assert check_plan(read_subscribers("outbox/from-plan/plan.json")) == [], "the plan we wrote passes again"
+
+
+def test_a_60_character_subject_in_the_plan_is_one_problem() -> None:
+    text: str = (
+        '[{"to": "ayesha.khan@example.com", '
+        + '"subject": "Your Steep Club box ships on Monday with fresh teas and cups", '
+        + '"text": "Hi Ayesha", "run_date": "2026-12-07"}]'
+    )  # the subject was edited by hand to 60 characters
+    problems: list[str] = check_plan(text)
+    assert len(problems) == 1, "one problem"
+    assert "entry 1" in problems[0] and "ayesha.khan@example.com" in problems[0], "it names the entry and who"
+    assert ": subject:" in problems[0], "it names the field: subject"
+
+
+def test_a_gmail_address_in_the_plan_is_one_problem() -> None:
+    text: str = (
+        '[{"to": "sara.ali@gmail.com", "subject": "The Steep Club opens Monday", '
+        + '"text": "Hi Sara", "run_date": "2026-12-07"}]'
+    )
+    problems: list[str] = check_plan(text)
+    assert len(problems) == 1, "one problem"
+    assert ": to:" in problems[0], "it names the field: to"
