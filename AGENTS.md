@@ -345,7 +345,7 @@ Rules for the agent:
   | `issue.py` | the `Issue` class: one issue split once into `subject`, `preview`, `body`, with `links` and `personalize(first_name)` |
   | `checks.py` | one check per rule in `docs/email-rules.md` (`check_subject`, …), each taking an `Issue`, and `check_issue`, which runs them all in order with line numbers (imports go one way: `checks` → `issue`) |
   | `plan.py` | the send plan: `dry_run` checks the issue first, then writes `<folder>/plan.json` (one `plan_entry` per subscriber, placeholders filled); `check_plan` reads a plan back through the `PlanEntry` model |
-  | `sending.py` | talk to the practice mail server: `settings_from` (address and key, with practice defaults), the two guards `is_localhost` and `is_practice_address`, `email_body`, `send_email` (POST /emails), `fetch_email` (GET /emails/<id>, via `email_facts`) |
+  | `sending.py` | talk to the practice mail server: `settings_from` (address and key, with practice defaults), the two guards `is_localhost` and `is_practice_address`, `email_body`, `send_email` (POST /emails), `fetch_email` (GET /emails/<id>, via `email_facts`), `describe_refusal` (one sentence per 4xx) |
   | `commands.py` | the front door: reads the command line, reads today's date, prints, exits |
 
   Every other module gives values back with `return` and never prints. New code goes in the module
@@ -382,6 +382,10 @@ Rules for the agent:
 - **The key and the address come from the environment. Sending works only against localhost.** `RESEND_API_URL` and
   `RESEND_API_KEY` are read only in `commands.py` (defaults `http://localhost:4000` and `re_practice`). Before any request,
   two guards refuse a server that is not localhost (an address with an `@` is refused too) and a recipient not at `@example.com` or `@resend.dev`: one sentence, exit 2. (Lab Step 15)
+- **Handle each status on purpose. Never retry a 4xx.** Every request goes out once. A 4xx becomes one plain sentence
+  (`describe_refusal`: 401 says check `RESEND_API_KEY`, 404 says the id is unknown, any other shows the server's `message`)
+  and exits `1`; no connection (`httpx.ConnectError`) says the practice server is not running and how to start it, exit `2`.
+  No traceback for any of them. (Lab Step 16)
 - **Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.** Only `csv_rows` knows the
   CSV column numbers; only `Issue` splits the issue text. (Lab Step 10)
 - Keep it simple: plain functions, lists, dicts and the classes above (plus `PlanEntry` in `plan.py`). No other classes or libraries until taught (`pydantic` and `httpx` are the only outside packages).

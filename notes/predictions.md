@@ -372,3 +372,17 @@ My prediction (before any code): 1. no file: A. 2. wrong columns: A. 3. a bad da
 1. An email without a subject: `422` (the information is not complete).
 2. `GET /emails/does-not-exist`: `404` (not found).
 3. The server switched off: no status code at all, the connection is refused.
+
+### Step 16 Break it, Investigate and Modify
+
+- Break it: no subject → `422` `{"statusCode":422,"name":"validation_error","message":"Missing required field: subject"}`;
+  `GET /emails/does-not-exist` → `404` `{"statusCode":404,"name":"not_found","message":"Email not found"}`;
+  server stopped → no status code at all: `httpx.ConnectError: [WinError 10061] ... actively refused it` (a traceback).
+  All 3 predictions right.
+- Investigate 1: the error body has three fields; Mailroom shows only `message` (for people), and for a 404 its own
+  sentence that names the unknown id.
+- Investigate 2: a 422 is never retried: the same request gets the same answer. Retry only helps when the server may
+  get better soon (429, 503).
+- Modify: a 401 from the real service cannot happen (the localhost guard stops the request first). If a 401 ever comes,
+  my choice (B): our own sentence `The key was refused (401). Check RESEND_API_KEY.`
+
