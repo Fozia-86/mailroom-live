@@ -351,3 +351,18 @@ My prediction (before any code): 1. no file: A. 2. wrong columns: A. 3. a bad da
 ### Step 15 Predict: send one email (before any code)
 
 - A good email sent to the practice server: status code `200`. The body: I don't know yet.
+
+### Step 15 Run, Investigate and Modify
+
+- Run on my computer: `status code: 200`, an `id`, `status: delivered`. My prediction 200 was right; the body holds the
+  new email's `id` (its receipt number).
+- Investigate 1: the key goes in the header line (`Authorization: Bearer ...`), never in the address, because addresses are
+  written down everywhere (server logs, browser history, screenshots). Right.
+- Investigate 2: Python data becomes the JSON body at `json=body`: httpx does the `json.dumps` for us (and `response.json()`
+  does the `json.loads`).
+- Modify: print when the server says the email was created. My prediction: ISO text. Right: `created at: 2026-12-16T08:26:27.989Z`.
+  The `Z` means UTC, so 08:26Z is 1:26 PM in Pakistan. My choice (A): show it exactly as the server wrote it.
+- Check (fresh session): 3 out of 3 Pass. It found a gap: `http://localhost:4000@api.resend.com` passed the localhost guard,
+  but everything before the `@` is only a user name, so the real server is api.resend.com. My decision: refused.
+  Fixed tests-first: an address with an `@` is refused.
+

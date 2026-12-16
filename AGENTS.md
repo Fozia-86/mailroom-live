@@ -15,7 +15,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 - Domain: a "mailroom": features are decided together with the learner, one small step at a time.
 - **Lab guide (the steps we follow):** *Mailroom Lab*, 27 steps (0 to 26):
   <https://claude.ai/artifact/HTJs5oZWe7LXpqfDc3ZikM>. Each step is `#sN` (Step 8 is `#s8`).
-  **Lab progress: Steps 0 to 14 done (Step 14 fresh-session Check passed 2026-12-16: 3 out of 3). Part C has started; next is Step 15 (Send one email), which needs the practice mail server.** Update this line as steps finish.
+  **Lab progress: Steps 0 to 15 done (Step 15 fresh-session Check passed 2026-12-16: 3 out of 3; the gap it found, a localhost address hiding another server after an `@`, is fixed tests-first). Part C continues; next is Step 16 (When the server says no).** Update this line as steps finish.
 
 ## 2. Where the learner is
 
@@ -268,12 +268,24 @@ No new Python features. This lesson is about **how much checking a piece of code
   `os.remove(path)` deletes one file (2 out of 4, explained: read top to bottom, "what exists at this exact line?")
 - `Field(max_length=50)`: the opposite of `min_length`, "at most 50 characters" (explained in Step 14 Modify)
 
+### Taught with a PRIMM cycle in Step 15 (tutor-style, in Roman Urdu)
+
+- `httpx` (an outside package, added with the learner's OK in Step 15): `httpx.post(url, headers={...}, json=body)` sends a
+  request; `json=` turns the dict into JSON for us (httpx does the `json.dumps`); `response.status_code` and
+  `response.json()` (httpx does the `json.loads`); `httpx.get(url, headers=...)` reads one thing (1 out of 2: the answer
+  holds the new email's `id`, not the key)
+- `os.environ.get("NAME", "default")`: read the environment's notice board; missing → the default (or `None` without one),
+  like `dict.get` (2 out of 3: a value on the board always wins over the default)
+- `text.endswith("@resend.dev")` → `bool`: does the text end with exactly these characters; the twin of `startswith`
+  (1 out of 3: read it from the right; `ali@example.com.evil.org` does NOT end with `@example.com`)
+- ISO times from a server end in `Z` = UTC; Pakistan is UTC+5 (`08:17Z` is 1:17 PM). Shown as the server wrote them (learner's choice)
+
 ### Not yet learned (teach first before using)
 
 Anything not listed above, including:
 `elif`, f-strings, other string methods (`.upper()`, …), slicing, `isinstance()`, tuples, sets, `try`/`except` (other than catching one named error such as `ValidationError` or `ValueError`),
 the `csv` module, inheritance, `input()`, `is None`, `range()`,
-`enumerate()`, list methods like `.append()`, `match`, async, external packages (other than `pydantic`).
+`enumerate()`, list methods like `.append()`, `match`, async, external packages (other than `pydantic` and `httpx`).
 
 When in doubt whether something was taught: **ask the learner**, don't assume.
 
@@ -333,6 +345,7 @@ Rules for the agent:
   | `issue.py` | the `Issue` class: one issue split once into `subject`, `preview`, `body`, with `links` and `personalize(first_name)` |
   | `checks.py` | one check per rule in `docs/email-rules.md` (`check_subject`, …), each taking an `Issue`, and `check_issue`, which runs them all in order with line numbers (imports go one way: `checks` → `issue`) |
   | `plan.py` | the send plan: `dry_run` checks the issue first, then writes `<folder>/plan.json` (one `plan_entry` per subscriber, placeholders filled); `check_plan` reads a plan back through the `PlanEntry` model |
+  | `sending.py` | talk to the practice mail server: `settings_from` (address and key, with practice defaults), the two guards `is_localhost` and `is_practice_address`, `email_body`, `send_email` (POST /emails), `fetch_email` (GET /emails/<id>, via `email_facts`) |
   | `commands.py` | the front door: reads the command line, reads today's date, prints, exits |
 
   Every other module gives values back with `return` and never prints. New code goes in the module
@@ -366,9 +379,12 @@ Rules for the agent:
   written, so `--from-plan` checks every entry again through `PlanEntry`. JSON has no dates: the run date travels as ISO text. (Lab Step 14)
 - **See the send before it happens.** `send --dry-run` checks the issue first and writes nothing if it fails; `outbox/` stays
   out of git (it holds real addresses and is made fresh on every run). (Lab Step 14)
+- **The key and the address come from the environment. Sending works only against localhost.** `RESEND_API_URL` and
+  `RESEND_API_KEY` are read only in `commands.py` (defaults `http://localhost:4000` and `re_practice`). Before any request,
+  two guards refuse a server that is not localhost (an address with an `@` is refused too) and a recipient not at `@example.com` or `@resend.dev`: one sentence, exit 2. (Lab Step 15)
 - **Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.** Only `csv_rows` knows the
   CSV column numbers; only `Issue` splits the issue text. (Lab Step 10)
-- Keep it simple: plain functions, lists, dicts and the classes above (plus `PlanEntry` in `plan.py`). No other classes or libraries until taught (`pydantic` is the only outside package).
+- Keep it simple: plain functions, lists, dicts and the classes above (plus `PlanEntry` in `plan.py`). No other classes or libraries until taught (`pydantic` and `httpx` are the only outside packages).
 - The learner writes predictions in `notes/predictions.md` before any code, and keeps a concept recap in `notes/concepts.md`.
 
 Commands:
@@ -377,6 +393,7 @@ Commands:
 uv run mailroom subscribers                 # run a command: subscribers, next-send, check <issue file>, import <signups file> [--run-date YYYY-MM-DD]
 uv run mailroom send <issue> --dry-run --run-date 2026-12-07   # write outbox/plan.json (nothing is sent yet)
 uv run mailroom send --from-plan outbox/plan.json            # read a plan back and check every entry again
+uv run mailroom send-one issues/issue-01.md --to delivered@resend.dev   # one email to the practice server (start it first: npx emulate@0.12.3 start --service resend)
 uv run pytest                               # tests: must all pass before any commit
 uv run pyright                              # type check: must show 0 errors before any commit
 ```
