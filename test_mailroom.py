@@ -568,3 +568,10 @@ def test_no_connection_says_the_practice_server_is_not_running_and_how_to_start_
         "The practice server is not running. Start it with: npx emulate@0.12.3 start --service resend"
     ), "no traceback: one sentence that says how to start it"
 
+
+# Step 16 Modify: a 401 means the key was refused. The learner's choice (B): our own sentence that says what to fix.
+# (The real service never gets a request from us, because the localhost guard stops it first.)
+def test_a_401_says_the_key_was_refused_and_what_to_check() -> None:
+    answer: dict[str, str] = {"name": "missing_api_key", "message": "Missing API key in the authorization header"}
+    assert describe_refusal(401, answer, "") == "The key was refused (401). Check RESEND_API_KEY.", "what to fix"
+
