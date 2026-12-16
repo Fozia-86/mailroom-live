@@ -9,3 +9,6 @@ wheels/
 # Virtual environments
 .venv
 .pytest_cache/
+
+# The dry run's send plan: made fresh on every run, never committed (Step 14)
+outbox/

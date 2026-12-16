@@ -17,18 +17,22 @@ from mailroom.dates import next_send
 from mailroom.issue import Issue
 from mailroom.checks import check_issue
 from mailroom.signups import SignupResult, check_signups, describe_problem
+from mailroom.plan import dry_run
 
 
 def main() -> None:
-    """Promise: run the command typed after `uv run mailroom`: subscribers, next-send, check or import."""
+    """Promise: run the command typed after `uv run mailroom`: subscribers, next-send, check, import or send."""
     command: str = sys.argv[1]  # "subscribers", "next-send" or "check"
 
     # Read the optional words: --run-date 2026-11-20, --since-days 30, --since 2026-10-01
     run_date: str = ""
     since_days: str = ""
     since: str = ""
+    is_dry_run: bool = False
     previous: str = ""
     for word in sys.argv:
+        if word == "--dry-run":
+            is_dry_run = True
         if previous == "--run-date":
             run_date = word
         if previous == "--since-days":
@@ -77,6 +81,20 @@ def main() -> None:
         if problem_count:  # 0 counts as "no"
             sys.exit(1)  # every row was checked, and problems were found
         sys.exit(0)  # every row was accepted
+    if command == "send":
+        send_path: str = sys.argv[2]  # the word after "send": which issue file to send
+        if not is_dry_run:  # real sending comes in Step 15
+            print("Only a dry run works for now: add --dry-run.")
+            sys.exit(2)  # could not even start
+        send_issue: Issue = Issue(read_subscribers(send_path))
+        everyone: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
+        send_problems: list[str] = dry_run(send_issue, everyone, run_date, "outbox")
+        if send_problems:  # the issue failed the check: nothing was written
+            for problem in send_problems:
+                print(problem)
+            sys.exit(1)
+        print("wrote", len(everyone), "entries to outbox/plan.json")
+        sys.exit(0)
     if command == "check":
         issue_path: str = sys.argv[2]  # the word after "check": which issue file to check
         problems: list[str] = check_issue(Issue(read_subscribers(issue_path)))
