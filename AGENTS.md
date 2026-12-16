@@ -15,7 +15,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 - Domain: a "mailroom": features are decided together with the learner, one small step at a time.
 - **Lab guide (the steps we follow):** *Mailroom Lab*, 27 steps (0 to 26):
   <https://claude.ai/artifact/HTJs5oZWe7LXpqfDc3ZikM>. Each step is `#sN` (Step 8 is `#s8`).
-  **Lab progress: Steps 0 to 15 done (Step 15 fresh-session Check passed 2026-12-16: 3 out of 3; the gap it found, a localhost address hiding another server after an `@`, is fixed tests-first). Part C continues; next is Step 16 (When the server says no).** Update this line as steps finish.
+  **Lab progress: Steps 0 to 16 done (Step 16 fresh-session Check passed 2026-12-16: 4 out of 4; its two findings are fixed: the test comment, and the no-connection message now names the address tried). Part C continues; next is Step 17 (lesson 14.8).** Update this line as steps finish.
 
 ## 2. Where the learner is
 
@@ -384,7 +384,7 @@ Rules for the agent:
   two guards refuse a server that is not localhost (an address with an `@` is refused too) and a recipient not at `@example.com` or `@resend.dev`: one sentence, exit 2. (Lab Step 15)
 - **Handle each status on purpose. Never retry a 4xx.** Every request goes out once. A 4xx becomes one plain sentence
   (`describe_refusal`: 401 says check `RESEND_API_KEY`, 404 says the id is unknown, any other shows the server's `message`)
-  and exits `1`; no connection (`httpx.ConnectError`) says the practice server is not running and how to start it, exit `2`.
+  and exits `1`; no connection (`httpx.ConnectError`) names the address tried (`not_running(url)`) and how to start the practice server, exit `2`.
   No traceback for any of them. (Lab Step 16)
 - **Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.** Only `csv_rows` knows the
   CSV column numbers; only `Issue` splits the issue text. (Lab Step 10)
