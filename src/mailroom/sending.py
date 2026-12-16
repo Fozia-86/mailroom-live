@@ -10,7 +10,12 @@ DEFAULT_URL: str = "http://localhost:4000"  # the practice server on this comput
 DEFAULT_KEY: str = "re_practice"  # the practice server never checks the key
 SENDER: str = "onboarding@resend.dev"  # the practice sender
 STAND_IN_NAME: str = "there"  # a test address has no first name, so the greeting reads "Hi there,"
-NOT_RUNNING: str = "The practice server is not running. Start it with: npx emulate@0.12.3 start --service resend"
+START_IT: str = "Start it with: npx emulate@0.12.3 start --service resend"
+
+
+def not_running(url: str) -> str:
+    """The sentence for 'nobody answered': it names the address we tried, so a wrong address is easy to spot."""
+    return "Nothing answered at " + url + ". Is the practice server running? " + START_IT
 
 
 def settings_from(url: str | None, key: str | None) -> dict[str, str]:
@@ -53,7 +58,7 @@ def describe_refusal(status_code: int, answer: dict[str, str], email_id: str) ->
 def send_email(settings: dict[str, str], body: dict[str, str]) -> dict[str, str]:
     """Promise: POST the body to <url>/emails with the key as a Bearer header, exactly once (never retried).
     Gives back the status code (as text), the new email's id, and "problem": "" when it worked, otherwise one plain
-    sentence: the server's refusal, or NOT_RUNNING when there is no connection (then the status code is "").
+    sentence: the server's refusal, or not_running(url) when there is no connection (then the status code is "").
     Both guards must be checked by the caller before this is called."""
     try:
         response: httpx.Response = httpx.post(
@@ -62,7 +67,7 @@ def send_email(settings: dict[str, str], body: dict[str, str]) -> dict[str, str]
             json=body,
         )
     except httpx.ConnectError:  # nobody answered: the server is not running
-        return {"status_code": "", "id": "", "problem": NOT_RUNNING}
+        return {"status_code": "", "id": "", "problem": not_running(settings["url"])}
     answer: dict[str, str] = response.json()
     problem: str = ""
     if response.status_code >= 400:  # the server said no: handle it on purpose, never retry
@@ -78,14 +83,14 @@ def email_facts(answer: dict[str, str]) -> dict[str, str]:
 
 def fetch_email(settings: dict[str, str], email_id: str) -> dict[str, str]:
     """Promise: GET <url>/emails/<id> once and give back its status and created_at, plus "problem": "" when it worked,
-    otherwise one plain sentence (a 404 says the id is unknown; no connection gives NOT_RUNNING)."""
+    otherwise one plain sentence (a 404 says the id is unknown; no connection gives not_running(url))."""
     try:
         response: httpx.Response = httpx.get(
             settings["url"] + "/emails/" + email_id,
             headers={"Authorization": "Bearer " + settings["key"]},
         )
     except httpx.ConnectError:
-        return {"status": "", "created_at": "", "problem": NOT_RUNNING}
+        return {"status": "", "created_at": "", "problem": not_running(settings["url"])}
     answer: dict[str, str] = response.json()
     facts: dict[str, str] = email_facts(answer)
     problem: str = ""
