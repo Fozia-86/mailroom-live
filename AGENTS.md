@@ -19,7 +19,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 
 ## 2. Where the learner is
 
-**Completed: up to and including lesson 14.6.** Update this line whenever the learner finishes a lesson.
+**Completed: up to and including lesson 14.7.** Update this line whenever the learner finishes a lesson.
 
 | Lesson | Title |
 | --- | --- |
@@ -41,9 +41,10 @@ The agent writes code; the learner reads, predicts, checks and directs.
 | 14.4 | Data models and schemas |
 | 14.5 | What a schema lets through |
 | 14.6 | Errors as design |
+| 14.7 | JSON and REST APIs |
 
 Coming next (NOT yet learned):
-13.13 How today's tools realize it · Lab 13 · the rest of Chapter 14 (JSON and REST APIs, async, SDK code).
+13.13 How today's tools realize it · Lab 13 · the rest of Chapter 14 (async, SDK code).
 
 ## 3. The concept boundary (most important rule)
 
@@ -234,6 +235,28 @@ No new Python features. This lesson is about **how much checking a piece of code
 - A bare `except:` (catches everything) and an `except` whose block is only `pass` ("do nothing") hide bugs: question them
 - Operating rule: refuse bad data loudly at the edge, before anything is calculated from it; collect every problem in one
   report for whoever owns the data, each with its line and what to fix; never let a catch block turn an error into a default value
+
+### Learned in 14.7 (JSON and REST APIs) (the learner said 14.7 is done 2026-12-16; no PRIMM cycle on these yet in this repo: teach each one tutor-style, with a mailroom analogy and a tiny example, before using it)
+
+- An **API** is a window where one program asks another for something; a **REST API** works over the web.
+  A **request** is the order, a **response** is what comes back (the lesson's takeout-window picture)
+- The parts of a request: **method** (`GET` reads, `POST` creates), **endpoint** (the address, e.g. `/emails`),
+  **query string** (options after `?`, joined by `&`), **header** (a labeled extra, e.g. the key), **body** (the data, usually JSON)
+- A **URL** like `http://localhost:4000/emails`: `localhost` is your own computer, `4000` is the **port** (the numbered door)
+- A **status code** says how it went: `200` OK (read the body), `400` bad request and `401` not authorized and `404` not found
+  (stop and report, retrying will not help), `429` too many and `503` busy (wait, then try again, only a few times)
+- **JSON**: text that carries records. `{ }` is a dictionary, `[ ]` a list, text in quotes, numbers, `true`, `false`, `null`.
+  **JSON has no dates**: a date travels as text like `"2026-12-07"`. Field names are the API's own (`vendorId`, not ours)
+- Python: `httpx.get(url, headers={...})` sends a request (httpx is an outside package; not added to this repo yet);
+  `response.status_code`, `response.json()` turns the JSON body into Python data
+- An **API key** is a secret that proves who is calling. It lives in an **environment variable** (in `.env`, which git
+  ignores), never in code, a test or a commit. Python reads it with `import os` and `os.environ["NAME"]`. A committed key is leaked
+- An API returns records a **page** at a time; a client must read every page
+- Operating rule: read an API call by its parts, check the status code before reading the body, act on each code on purpose
+  and retry only a few times, read every page, keep keys in the environment, and check the body with a schema before using it,
+  even when the tests pass
+- Not in the lesson's Python yet (teach first before using): the `json` module (`json.dumps`, `json.loads`), writing a file
+  (`open(path, "w")`), `.gitignore` entries
 
 ### Not yet learned (teach first before using)
 

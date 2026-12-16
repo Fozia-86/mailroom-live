@@ -326,3 +326,12 @@ My prediction (before any code): 1. no file: A. 2. wrong columns: A. 3. a bad da
 - Real output: `accepted: Maria`, `line 3 Omar: email: ...`, exit code 1. Only ONE problem: --strict stops at the first one,
   so Lena, Kofi, Hana, Sara and Tom are never reported, and their owner has to come back 5 more times.
 - My decision: remove `--strict`. Collecting every problem in one report is better for the person who owns the file.
+
+## Part C
+
+### Step 14 Predict: see the send before it happens (before any code)
+
+- Run date in JSON: JSON has no date type, so `run_date` is stored as ISO text: `"2026-12-07"`.
+- `{{company_address}}` → `12 Leaf Lane, Portland, OR 97201`.
+- `{{unsubscribe_url}}` → `https://kettlebird.example/unsubscribe`.
+- When an issue fails `check`: no `outbox/plan.json` is created, and the command exits with an error.
