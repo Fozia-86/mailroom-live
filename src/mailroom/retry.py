@@ -18,16 +18,20 @@ def worth_retrying(status_code: str) -> bool:
 
 async def send_with_retry(attempt: Attempt, sleep: Sleep, tries: int, first_wait: float) -> dict[str, str]:
     """Promise: call `attempt` at most `tries` times, waiting `first_wait` seconds before the 2nd try and double that
-    before each next one. Stops at once on success or a 4xx. Gives back the last result, plus "tries" (as text)."""
+    before each next one. Stops at once on success or a 4xx. Gives back the last result, plus "tries" (as text) and
+    "log": one line per retry ("try 2 after waiting 0.1 seconds"), "" when there was no retry."""
     result: dict[str, str] = await attempt()
     done: int = 1
     wait: float = first_wait
+    log: str = ""  # one line per retry, e.g. "try 2 after waiting 0.1 seconds"
     while done < tries and worth_retrying(result["status_code"]):
         await sleep(wait)  # wait first: a busy server needs a moment
+        done += 1
+        log = log + "try " + str(done) + " after waiting " + str(wait) + " seconds\n"
         wait = wait * 2  # the next wait is double
         result = await attempt()
-        done += 1
     result["tries"] = str(done)
+    result["log"] = log
     return result
 
 

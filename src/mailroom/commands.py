@@ -200,6 +200,8 @@ def send_whole_plan(issue_path: str, run_date: str, latency: float, at_once: int
     sent_count: int = 0
     n: int = 0  # results come back in the plan's order, so results[n] belongs to entries[n]
     while n < len(results):
+        for line in results[n]["log"].splitlines():  # every retry, so a busy server is never hidden
+            print(entries[n]["to"] + ": " + line)
         if results[n]["problem"]:
             print(entries[n]["to"] + ": " + results[n]["problem"])
         else:
