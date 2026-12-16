@@ -19,7 +19,10 @@ def settings_from(url: str | None, key: str | None) -> dict[str, str]:
 
 
 def is_localhost(url: str) -> bool:
-    """Promise: True only for a server on this computer: http://localhost or http://localhost:<port>."""
+    """Promise: True only for a server on this computer: http://localhost or http://localhost:<port>.
+    An address with an @ is refused: everything before the @ is only a user name, so the real server is after it."""
+    if "@" in url:
+        return False
     return url == "http://localhost" or url.startswith("http://localhost:")
 
 
