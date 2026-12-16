@@ -366,3 +366,9 @@ My prediction (before any code): 1. no file: A. 2. wrong columns: A. 3. a bad da
   but everything before the `@` is only a user name, so the real server is api.resend.com. My decision: refused.
   Fixed tests-first: an address with an `@` is refused.
 
+
+### Step 16 Predict: when the server says no (before any code)
+
+1. An email without a subject: `422` (the information is not complete).
+2. `GET /emails/does-not-exist`: `404` (not found).
+3. The server switched off: no status code at all, the connection is refused.
