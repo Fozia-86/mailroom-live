@@ -392,3 +392,25 @@ My prediction (before any code): 1. no file: A. 2. wrong columns: A. 3. a bad da
 With `--latency 0.3` (a 0.3-second wait before each request):
 - (a) 24 emails one by one: **7.2 seconds** (24 × 0.3)
 - (b) five at a time: **1.5 seconds** (24 emails = 5 rounds of up to 5, 5 × 0.3)
+
+### Step 17: Run (on my PC)
+
+- one by one: `sent 24 of 24 emails in 16.7 seconds, 1 at a time` (I predicted 7.2)
+- five at a time: `sent 24 of 24 emails in 4.4 seconds, 5 at a time` (I predicted 1.5)
+- Five at a time was about 3.8 times faster. Both are slower than 0.3 × 24, because each request also takes its own time
+  (about 0.4 s on my PC, about 0.03 s on Claude's cloud server: 7.9 s and 2.0 s there).
+
+### Step 17: Investigate
+
+- Q1 (what does the program do while it waits at `await`?): "it does other work at the same time". Right: while one
+  send waits, the others that are inside a window carry on (their waits overlap).
+- Q2 (no limit, 10,000 subscribers?): "the server crashes or blocks us". Right: 10,000 requests at once; a real service
+  answers 429 (too many) or refuses us. The limit (`Semaphore(5)`) keeps at most 5 going at a time.
+
+### Step 17: Modify (predict first)
+
+- `--at-once 1`: I predict **0.4 seconds**
+- `--at-once 24`: I predict **9.6 seconds**
+- Run: `--at-once 1` → **16.0 s** (one by one, the same as without --at-once); `--at-once 24` → **1.6 s** (one round).
+- My two answers were swapped: 1 window = 24 rounds (slowest); 24 windows = all 24 in ONE round (fastest), about the time
+  of one email plus a little. More windows = fewer rounds. (But no limit is unsafe on a real server: 429.)
