@@ -706,3 +706,13 @@ def test_key_10_another_recipient_gets_another_key() -> None:
 
 # (By hand, against the practice server: the same key twice sends one email, and the same key with another subject
 #  gets a 409 "The idempotency key was used with a different request".)
+
+
+# Step 18 Modify (the learner's lines): every retry is written down in the result's "log", one line per retry
+def test_log_shows_each_retry_with_its_try_number_and_wait() -> None:
+    result: dict[str, str] = retry_with_answers(["503", "503", "200"])
+    assert result["log"].splitlines() == ["try 2 after waiting 0.1 seconds", "try 3 after waiting 0.2 seconds"]
+
+
+def test_no_retry_means_no_log_line() -> None:
+    assert retry_with_answers(["200"])["log"] == "", "a first-try success has nothing to log"

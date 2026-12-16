@@ -454,6 +454,9 @@ Rules for the agent:
   no connection, no answer in time, a 429 or a 5xx: at most 3 tries, waiting 0.1 s then 0.2 s; a 4xx is never retried. Each
   email carries `Idempotency-Key: <issue name>/<recipient>`, so a retry (or a second run) never sends it twice; the same key
   with a different email gets a 409. (Lab Step 18)
+- **Mailroom keeps httpx, not the SDK** (the learner's decision, Step 18 Investigate): with httpx the retry, the idempotency
+  key, the deadline and both guards are our own code, and tests prove them. The `resend` SDK never retries, waits 30 s,
+  and without `RESEND_API_URL` goes to the real service, so `sdk_sending.py` stays only as a side-by-side comparison.
 - **Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.** Only `csv_rows` knows the
   CSV column numbers; only `Issue` splits the issue text. (Lab Step 10)
 - Keep it simple: plain functions, lists, dicts and the classes above (plus `PlanEntry` in `plan.py`). No other classes or libraries until taught (`pydantic`, `httpx` and `resend` are the only outside packages; `resend` is only used in `sdk_sending.py`).

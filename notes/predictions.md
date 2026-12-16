@@ -422,3 +422,11 @@ With `--latency 0.3` (a 0.3-second wait before each request):
 - Result (from the SDK's own source): (a) right, no retry anywhere (one `requests.request` call; "Max retries exceeded" in
   its error is urllib3's wording, with 0 retries); (b) right, `timeout: int = 30` in `resend/http_client_requests.py:13`.
 - Found: without RESEND_API_URL the SDK goes to the REAL https://api.resend.com, so our localhost guard runs before it.
+
+### Step 18: Investigate
+
+- Q1 (without the key, how could a retry send twice?): I had no idea at first. Explained: the server sends the email,
+  but its answer is lost on the way; Mailroom thinks it failed and retries; the server sends it again. With the key, the
+  server sees the same key in its notebook and does not send it again.
+- Q2 (httpx or the SDK?): **httpx**. Our retry, key, deadline and guards are our own code, proved by tests; the SDK never
+  retries, waits 30 s, and without RESEND_API_URL would go to the real service. The SDK file stays for comparison only.
