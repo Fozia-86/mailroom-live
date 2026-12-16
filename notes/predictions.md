@@ -419,3 +419,6 @@ With `--latency 0.3` (a 0.3-second wait before each request):
 
 - (a) If the server does not answer, will the SDK try again by itself? **No, it will not retry.**
 - (b) How long will it wait for an answer? **30 seconds.**
+- Result (from the SDK's own source): (a) right, no retry anywhere (one `requests.request` call; "Max retries exceeded" in
+  its error is urllib3's wording, with 0 retries); (b) right, `timeout: int = 30` in `resend/http_client_requests.py:13`.
+- Found: without RESEND_API_URL the SDK goes to the REAL https://api.resend.com, so our localhost guard runs before it.
