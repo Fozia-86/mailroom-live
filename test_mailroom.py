@@ -15,7 +15,8 @@ from mailroom.dates import next_send
 from mailroom.checks import check_subject, check_preview, check_link, check_footer, check_issue
 from mailroom.issue import Issue
 from mailroom.signups import SignupResult, check_signups, describe_problem
-from mailroom.plan import dry_run, check_plan
+from mailroom.plan import dry_run, check_plan, plan_entry
+from mailroom.report import SentRecord, sent_records, write_sent, read_sent, sent_per_group, failed_recipients
 from mailroom.bulk import send_plan, check_at_once
 from mailroom.retry import send_with_retry, idempotency_key
 from mailroom.sending import send_email_async
@@ -745,3 +746,32 @@ def test_check_12_a_503_with_a_web_page_still_counts_as_503() -> None:
     result: dict[str, str] = send_through_fake_network(httpx.MockTransport(busy_page))
     assert result["status_code"] == "503", "the status code is read even when the body is not JSON"
     assert result["problem"] == "The server answered 503."
+
+
+# Step 19: the send also writes outbox/sent.json (each email's id, recipient and status), and `mailroom report`
+# prints how many each group got, and any failures. The learner's case: after a send to all 24, the report says
+# 8 per group and no failures. The send is faked here (no server needed): every one of the 24 answers 200 with an id.
+# (By hand: after `uv run mailroom send issues/issue-01.md --run-date 2026-12-07`, `uv run mailroom report` prints
+# tea-curious 8, gift-buyers 8, daily-drinkers 8 and "no failures", and exits 0.)
+def a_send_to_all_24(everyone: list[Subscriber]) -> None:
+    issue: Issue = Issue(read_subscribers("issues/issue-01.md"))
+    entries: list[dict[str, str]] = [plan_entry(issue, subscriber, "2026-12-07") for subscriber in everyone]
+    results: list[dict[str, str]] = [
+        {"status_code": "200", "id": "fake-id-" + entry["to"], "problem": "", "log": ""} for entry in entries
+    ]
+    write_sent(sent_records(entries, results), "outbox/report-test")
+
+
+def test_the_send_writes_sent_json_with_each_emails_id_recipient_and_status() -> None:
+    a_send_to_all_24(parse_subscribers(read_subscribers("data/subscribers.csv")))
+    sent: list[dict[str, str]] = json.loads(read_subscribers("outbox/report-test/sent.json"))
+    assert len(sent) == 24, "one record per email: 24"
+    assert sent[0] == {"id": "fake-id-ayesha.khan@example.com", "to": "ayesha.khan@example.com", "status": "sent"}
+
+
+def test_after_a_send_to_all_24_the_report_says_8_per_group_and_no_failures() -> None:
+    everyone: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
+    a_send_to_all_24(everyone)
+    records: list[SentRecord] = read_sent(read_subscribers("outbox/report-test/sent.json"))  # read back through the model
+    assert sent_per_group(records, everyone) == {"tea-curious": 8, "gift-buyers": 8, "daily-drinkers": 8}
+    assert failed_recipients(records) == [], "no failures"
