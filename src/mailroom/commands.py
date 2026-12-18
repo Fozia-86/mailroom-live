@@ -21,6 +21,7 @@ from mailroom.issue import Issue
 from mailroom.checks import check_issue
 from mailroom.signups import SignupResult, check_signups, describe_problem
 from mailroom.plan import dry_run, check_plan, plan_entry
+from mailroom.report import SentRecord, sent_records, write_sent, read_sent, sent_per_group, failed_recipients
 from mailroom.bulk import send_plan, check_at_once
 from mailroom.retry import send_with_retry, idempotency_key
 from mailroom.sending import settings_from, is_localhost, is_practice_address, email_body, send_email, fetch_email
@@ -28,7 +29,8 @@ from mailroom.sending import plan_body, send_email_async
 
 
 def main() -> None:
-    """Promise: run the command typed after `uv run mailroom`: subscribers, next-send, check, import, send or send-one."""
+    """Promise: run the command typed after `uv run mailroom`: subscribers, next-send, check, import, send, send-one
+    or report."""
     command: str = sys.argv[1]  # "subscribers", "next-send" or "check"
 
     # Read the optional words: --run-date 2026-11-20, --since-days 30, --since 2026-10-01
@@ -152,6 +154,23 @@ def main() -> None:
         print("status:", facts["status"])
         print("created at:", facts["created_at"])
         sys.exit(0)
+    if command == "report":  # what the last send did, read back from outbox/sent.json (Step 19)
+        try:
+            sent_text: str = read_subscribers("outbox/sent.json")
+        except FileNotFoundError:  # no send yet: one sentence, no traceback
+            print("No outbox/sent.json yet. Send first with: uv run mailroom send <issue> --run-date YYYY-MM-DD")
+            sys.exit(2)  # could not even start
+        records: list[SentRecord] = read_sent(sent_text)
+        sent_counts: dict[str, int] = sent_per_group(records, parse_subscribers(read_subscribers("data/subscribers.csv")))
+        for group_name in sent_counts:
+            print(group_name + ":", sent_counts[group_name])
+        failed: list[str] = failed_recipients(records)
+        if failed:
+            for recipient in failed:
+                print("failed:", recipient)
+            sys.exit(1)  # the report found failures
+        print("no failures")
+        sys.exit(0)
     if command == "check":
         issue_path: str = sys.argv[2]  # the word after "check": which issue file to check
         problems: list[str] = check_issue(Issue(read_subscribers(issue_path)))
@@ -208,6 +227,8 @@ def send_whole_plan(issue_path: str, run_date: str, latency: float, at_once: int
             sent_count += 1
         n += 1
     print("sent", sent_count, "of", len(entries), "emails in", seconds, "seconds,", at_once, "at a time")
+    write_sent(sent_records(entries, results), "outbox")  # for `mailroom report` (Step 19)
+    print("wrote outbox/sent.json")
     if sent_count < len(entries):
         sys.exit(1)
     sys.exit(0)

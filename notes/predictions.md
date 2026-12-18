@@ -430,3 +430,19 @@ With `--latency 0.3` (a 0.3-second wait before each request):
   server sees the same key in its notebook and does not send it again.
 - Q2 (httpx or the SDK?): **httpx**. Our retry, key, deadline and guards are our own code, proved by tests; the SDK never
   retries, waits 30 s, and without RESEND_API_URL would go to the real service. The SDK file stays for comparison only.
+
+## Step 19: Your first pull request
+
+My prediction: the new `mailroom report` command will touch `commands.py` and `checks.py` (and their tests).
+
+### Step 19: Investigate
+
+- Q1 (my list vs the pull request's files): my prediction was `commands.py` and `checks.py`. On "Files changed" I found
+  `commands.py`, `AGENTS.md` and `test_mailroom.py`. The PR really has 5 files: `AGENTS.md`, `notes/predictions.md`,
+  `src/mailroom/commands.py`, `src/mailroom/report.py` (new) and `test_mailroom.py`. `checks.py` did NOT change.
+  Missed: `report.py`, the new module (a new job gets a new module), and `notes/predictions.md`.
+- Q2 (commit vs pull request): "a commit saves the work; a pull request presents the work to be checked". Right.
+  A commit is one saved copy on a branch; a pull request is the whole branch (here 3 commits) offered to master,
+  one place to read every change before it is merged. My question: who checks it? Now: me (I read "Files changed"
+  and only I say merge). Coming in Part D: real evidence in the PR (Step 20), checks GitHub runs by itself (Step 21),
+  and a fresh-context reviewer (Step 19 Check, lesson 15.4).

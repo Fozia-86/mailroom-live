@@ -19,7 +19,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 
 ## 2. Where the learner is
 
-**Completed: up to and including lesson 14.9.** Update this line whenever the learner finishes a lesson.
+**Completed: up to and including lesson 15.1.** Update this line whenever the learner finishes a lesson.
 
 | Lesson | Title |
 | --- | --- |
@@ -44,9 +44,10 @@ The agent writes code; the learner reads, predicts, checks and directs.
 | 14.7 | JSON and REST APIs |
 | 14.8 | Async and await |
 | 14.9 | Reading SDK-shaped code |
+| 15.1 | Git through the agent (Chapter 15: Trusting Code in the AI Era) |
 
 Coming next (NOT yet learned):
-13.13 How today's tools realize it · Lab 13 · 14.10 and the rest of Chapter 14.
+13.13 How today's tools realize it · Lab 13 · 14.10 and the rest of Chapter 14 · 15.2 GitHub and the pull request and the rest of Chapter 15.
 
 ## 3. The concept boundary (most important rule)
 
@@ -338,6 +339,26 @@ No new Python features. This lesson is about **how much checking a piece of code
 - `break`: leave the loop at once (shown in the retry example; the project code uses a `while` condition instead)
 - `text.removesuffix(".md")`: the twin of `removeprefix`, takes an ending off
 
+### Learned in 15.1 (Git through the agent) (the learner said 15.1 is done 2026-12-18; no Python in this lesson, it is about reading what git shows)
+
+- The lesson's picture: a writer saves a labeled copy of a contract before each round of edits, and starts a separate draft for a risky idea
+- A **commit** is one saved copy with its label (the **message**, which says what changed and why). Every `*` in `git log --oneline --graph` is a commit
+- A **branch** is a line of commits with a name. The trusted line (here `master`) stays untouched while a draft grows on its own branch
+- The agent types the git commands; the learner reads what each one shows and checks it:
+  `git status` / `git diff` (only the files you expected changed), `git commit -m "..."` (the message says what and why),
+  `git switch -c <name>` (the branch starts from the right commit), `git log --oneline --graph` (commits in the order you expect),
+  `git diff master...<branch>` (three dots: only what the branch changed since it left master)
+- Reading a **diff**: `-` is a removed line, `+` an added one; read the `-` then the `+` and ask what changed in **meaning**.
+  A small diff can carry a large change (`<=` became `<`); a changed test answer is a red flag
+- To undo a commit, ask for a **revert** (`git revert <id>`): a new commit that takes the old one back out; nothing is erased
+- Commands that **throw away work** need a pause: `git reset --hard`, `git checkout -- .` / `git restore .`, `git clean`,
+  `git push --force`. Ask exactly what each removes before approving it
+- Other words: **tag** (a fixed name for one commit), **HEAD** (the commit the folder shows now), **staging** (choosing which
+  edited files go into the next commit), **merge** (carrying a branch's commits into another), **merge conflict** (two branches
+  changed the same lines; a person decides)
+- Operating rule: let the agent type the git commands, and read what each one shows. To undo a commit, ask for a revert.
+  Never let a command that throws away work run until you know exactly what it removes
+
 ### Not yet learned (teach first before using)
 
 Anything not listed above, including:
@@ -407,6 +428,7 @@ Rules for the agent:
   | `bulk.py` | send the whole plan: `send_plan(entries, send, at_once, latency)` waits for a free window (`asyncio.Semaphore`), waits the latency, then calls the sender it was handed; results in the plan's order. It never talks to the server itself, so tests hand it a fake sender. `check_at_once` refuses fewer than 1 window (0 would hang forever) |
   | `retry.py` | try again only when it can help: `worth_retrying` (no connection or no answer in time, 429, 5xx; never a 4xx), `send_with_retry(attempt, sleep, tries, first_wait)` (at most 3 tries, waits 0.1 then 0.2), and `idempotency_key(issue_path, to)` (`issue-01/ayesha.khan@example.com`). Handed its workers, so tests use fakes |
   | `sdk_sending.py` | the same one-email send written with the official `resend` SDK, kept side by side for comparison; our localhost guard runs before it (the SDK alone goes to the real `api.resend.com`) |
+  | `report.py` | what a send did: `sent_records` (one record per email: `id`, `to`, `status` "sent" or "failed"), `write_sent` (`<folder>/sent.json`), `read_sent` (back through the `SentRecord` model), `sent_per_group` (all three groups, group looked up by email in the subscribers), `failed_recipients` |
   | `commands.py` | the front door: reads the command line, reads today's date, prints, exits |
 
   Every other module gives values back with `return` and never prints. New code goes in the module
@@ -457,9 +479,15 @@ Rules for the agent:
 - **Mailroom keeps httpx, not the SDK** (the learner's decision, Step 18 Investigate): with httpx the retry, the idempotency
   key, the deadline and both guards are our own code, and tests prove them. The `resend` SDK never retries, waits 30 s,
   and without `RESEND_API_URL` goes to the real service, so `sdk_sending.py` stays only as a side-by-side comparison.
+- **Every change goes on a branch and arrives as a pull request.** Nothing is committed straight to `master` any more:
+  the agent makes a branch, commits there, pushes, and opens a pull request that says what changed, why, and how it was
+  tested (real output pasted). The learner reads *Files changed* on GitHub first; only she says when to merge. (Lab Step 19)
+- **The send leaves a record; `report` reads it.** The whole-plan `send` also writes `outbox/sent.json` (each email's id,
+  recipient and status). `mailroom report` reads it back through `SentRecord`, prints how many each group got and any
+  failures: exit 0 with "no failures", exit 1 when any failed, exit 2 (one sentence) when there is no `sent.json` yet. (Lab Step 19)
 - **Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.** Only `csv_rows` knows the
   CSV column numbers; only `Issue` splits the issue text. (Lab Step 10)
-- Keep it simple: plain functions, lists, dicts and the classes above (plus `PlanEntry` in `plan.py`). No other classes or libraries until taught (`pydantic`, `httpx` and `resend` are the only outside packages; `resend` is only used in `sdk_sending.py`).
+- Keep it simple: plain functions, lists, dicts and the classes above (plus `PlanEntry` in `plan.py`). No other classes or libraries until taught (`SentRecord` in `report.py` is the same kind of model; `pydantic`, `httpx` and `resend` are the only outside packages; `resend` is only used in `sdk_sending.py`).
 - The learner writes predictions in `notes/predictions.md` before any code, and keeps a concept recap in `notes/concepts.md`.
 
 Commands:
@@ -470,13 +498,16 @@ uv run mailroom send <issue> --dry-run --run-date 2026-12-07   # write outbox/pl
 uv run mailroom send --from-plan outbox/plan.json            # read a plan back and check every entry again
 uv run mailroom send-one issues/issue-01.md --to delivered@resend.dev   # one email to the practice server (start it first: npx emulate@0.12.3 start --service resend)
 uv run mailroom send issues/issue-01.md --run-date 2026-12-07 --latency 0.3 --at-once 5   # send the whole plan, 5 at a time
+uv run mailroom report                      # after a send: how many each group got, and any failures (reads outbox/sent.json)
 uv run pytest                               # tests: must all pass before any commit
 uv run pyright                              # type check: must show 0 errors before any commit
 ```
 
 ## 6. Git workflow
 
-- Remote: the learner's own GitHub repo (check with `git remote -v`), branch `main`.
+- Remote: the learner's own GitHub repo (check with `git remote -v`); the trusted branch is `master`.
+- From Step 19: every change goes on its own branch and arrives as a pull request with real test evidence. Never merge
+  into `master` without the learner's explicit OK.
 - Before committing: run the file, `uv run pytest` and `uv run pyright`; all must pass.
 - Small commits with clear messages. Show `git status` / `git diff` to the learner before committing.
 - Ask before pushing.
