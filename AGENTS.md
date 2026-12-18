@@ -15,7 +15,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 - Domain: a "mailroom": features are decided together with the learner, one small step at a time.
 - **Lab guide (the steps we follow):** *Mailroom Lab*, 27 steps (0 to 26):
   <https://claude.ai/artifact/HTJs5oZWe7LXpqfDc3ZikM>. Each step is `#sN` (Step 8 is `#s8`).
-  **Lab progress: Steps 0 to 18 done; Part C finished (Step 18 fresh-session Check 2026-12-16: 7 Pass, 2 gaps found, a dropped connection and a 503 web page, both fixed tests-first). Next is Part D, Step 19 (lesson 15.1), in a new thread: from Step 19 every change goes on a branch and a pull request.** Update this line as steps finish.
+  **Lab progress: Steps 0 to 19 done; Part D started (Step 19 fresh-session Check 2026-12-18: 3 Pass; PR #4 the report, PR #5 its follow-up, both came in through merge commits). Next is Step 20 (lesson 15.4, evidence before the pull request), on a branch and a pull request. The lab's commands say `main`: in this repo it is `master`.** Update this line as steps finish.
 
 ## 2. Where the learner is
 

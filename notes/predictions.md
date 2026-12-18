@@ -446,3 +446,19 @@ My prediction: the new `mailroom report` command will touch `commands.py` and `c
   one place to read every change before it is merged. My question: who checks it? Now: me (I read "Files changed"
   and only I say merge). Coming in Part D: real evidence in the PR (Step 20), checks GitHub runs by itself (Step 21),
   and a fresh-context reviewer (Step 19 Check, lesson 15.4).
+
+### Step 19: Check (fresh session, 2026-12-18)
+
+| Test | Result | What was found |
+| --- | --- | --- |
+| 1. Pull requests listed | Pass | 5, all merged. The report is PR 4, its follow-up PR 5 |
+| 2. Description says what, why and how tested | Pass | PR 4 has all three; failing tests first, then 95 passing, plus a practice-server run; it said a failure report was not tested, PR 5 covered it |
+| 3. Change came in through the merge | Pass (on GitHub) | Merge commits 6745564 (PR 4) and f47eb48 (PR 5); no report commit went straight to master |
+
+Found: the lab says `main`, this repo uses `master`; my local master was 8 commits behind GitHub (`git pull --ff-only`).
+
+- Q1 (why a PR, when the tests already passed?): "so someone can review the change before it reaches master". Right:
+  tests only prove the cases you thought of; a reader can see what is missing.
+- Q2 (how does the PR description help someone fixing it in three months?): "it tells them why the change was made".
+  Right: the code shows what it does now, not what was meant; "how it was tested" shows what was already checked.
+- In short: a pull request gives a review before the merge, and a record after it.
