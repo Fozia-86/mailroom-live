@@ -19,7 +19,7 @@ The agent writes code; the learner reads, predicts, checks and directs.
 
 ## 2. Where the learner is
 
-**Completed: up to and including lesson 14.9.** Update this line whenever the learner finishes a lesson.
+**Completed: up to and including lesson 15.1.** Update this line whenever the learner finishes a lesson.
 
 | Lesson | Title |
 | --- | --- |
@@ -44,9 +44,10 @@ The agent writes code; the learner reads, predicts, checks and directs.
 | 14.7 | JSON and REST APIs |
 | 14.8 | Async and await |
 | 14.9 | Reading SDK-shaped code |
+| 15.1 | Git through the agent (Chapter 15: Trusting Code in the AI Era) |
 
 Coming next (NOT yet learned):
-13.13 How today's tools realize it · Lab 13 · 14.10 and the rest of Chapter 14.
+13.13 How today's tools realize it · Lab 13 · 14.10 and the rest of Chapter 14 · 15.2 GitHub and the pull request and the rest of Chapter 15.
 
 ## 3. The concept boundary (most important rule)
 
@@ -337,6 +338,26 @@ No new Python features. This lesson is about **how much checking a piece of code
 - **Growing waits**: try → wait 0.1 → try → wait 0.2 → try → give up. 3 tries have only 2 waits = 0.3 s (predicted 0.7: explained)
 - `break`: leave the loop at once (shown in the retry example; the project code uses a `while` condition instead)
 - `text.removesuffix(".md")`: the twin of `removeprefix`, takes an ending off
+
+### Learned in 15.1 (Git through the agent) (the learner said 15.1 is done 2026-12-18; no Python in this lesson, it is about reading what git shows)
+
+- The lesson's picture: a writer saves a labeled copy of a contract before each round of edits, and starts a separate draft for a risky idea
+- A **commit** is one saved copy with its label (the **message**, which says what changed and why). Every `*` in `git log --oneline --graph` is a commit
+- A **branch** is a line of commits with a name. The trusted line (here `master`) stays untouched while a draft grows on its own branch
+- The agent types the git commands; the learner reads what each one shows and checks it:
+  `git status` / `git diff` (only the files you expected changed), `git commit -m "..."` (the message says what and why),
+  `git switch -c <name>` (the branch starts from the right commit), `git log --oneline --graph` (commits in the order you expect),
+  `git diff master...<branch>` (three dots: only what the branch changed since it left master)
+- Reading a **diff**: `-` is a removed line, `+` an added one; read the `-` then the `+` and ask what changed in **meaning**.
+  A small diff can carry a large change (`<=` became `<`); a changed test answer is a red flag
+- To undo a commit, ask for a **revert** (`git revert <id>`): a new commit that takes the old one back out; nothing is erased
+- Commands that **throw away work** need a pause: `git reset --hard`, `git checkout -- .` / `git restore .`, `git clean`,
+  `git push --force`. Ask exactly what each removes before approving it
+- Other words: **tag** (a fixed name for one commit), **HEAD** (the commit the folder shows now), **staging** (choosing which
+  edited files go into the next commit), **merge** (carrying a branch's commits into another), **merge conflict** (two branches
+  changed the same lines; a person decides)
+- Operating rule: let the agent type the git commands, and read what each one shows. To undo a commit, ask for a revert.
+  Never let a command that throws away work run until you know exactly what it removes
 
 ### Not yet learned (teach first before using)
 

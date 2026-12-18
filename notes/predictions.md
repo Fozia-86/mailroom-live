@@ -430,3 +430,7 @@ With `--latency 0.3` (a 0.3-second wait before each request):
   server sees the same key in its notebook and does not send it again.
 - Q2 (httpx or the SDK?): **httpx**. Our retry, key, deadline and guards are our own code, proved by tests; the SDK never
   retries, waits 30 s, and without RESEND_API_URL would go to the real service. The SDK file stays for comparison only.
+
+## Step 19: Your first pull request
+
+My prediction: the new `mailroom report` command will touch `commands.py` and `checks.py` (and their tests).
