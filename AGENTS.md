@@ -428,7 +428,7 @@ Rules for the agent:
   | `bulk.py` | send the whole plan: `send_plan(entries, send, at_once, latency)` waits for a free window (`asyncio.Semaphore`), waits the latency, then calls the sender it was handed; results in the plan's order. It never talks to the server itself, so tests hand it a fake sender. `check_at_once` refuses fewer than 1 window (0 would hang forever) |
   | `retry.py` | try again only when it can help: `worth_retrying` (no connection or no answer in time, 429, 5xx; never a 4xx), `send_with_retry(attempt, sleep, tries, first_wait)` (at most 3 tries, waits 0.1 then 0.2), and `idempotency_key(issue_path, to)` (`issue-01/ayesha.khan@example.com`). Handed its workers, so tests use fakes |
   | `sdk_sending.py` | the same one-email send written with the official `resend` SDK, kept side by side for comparison; our localhost guard runs before it (the SDK alone goes to the real `api.resend.com`) |
-  | `report.py` | what a send did: `sent_records` (one record per email: `id`, `to`, `status` "sent" or "failed"), `write_sent` (`<folder>/sent.json`), `read_sent` (back through the `SentRecord` model), `sent_per_group` (all three groups, group looked up by email in the subscribers), `failed_recipients` |
+  | `report.py` | what a send did: `sent_records` (one record per email: `id`, `to`, `status` "sent" or "failed"), `write_sent` (`<folder>/sent.json`), `read_sent` (back through the `SentRecord` model), `sent_per_group` (all three groups, group looked up by email in the subscribers), `total_sent`, `failure_lines` (`<address>: <reason>`; a failed record carries its `problem`), `failed_recipients` |
   | `commands.py` | the front door: reads the command line, reads today's date, prints, exits |
 
   Every other module gives values back with `return` and never prints. New code goes in the module
@@ -466,7 +466,8 @@ Rules for the agent:
   `RESEND_API_KEY` are read only in `commands.py` (defaults `http://localhost:4000` and `re_practice`). Before any request,
   two guards refuse a server that is not localhost (an address with an `@` is refused too) and a recipient not at `@example.com` or `@resend.dev`: one sentence, exit 2. (Lab Step 15)
 - **Handle each status on purpose. Never retry a 4xx.** `send-one` sends its request once; the whole-plan `send` retries only what is worth it (see Step 18). A 4xx becomes one plain sentence
-  (`describe_refusal`: 401 says check `RESEND_API_KEY`, 404 says the id is unknown, any other shows the server's `message`)
+  (`describe_refusal`: 401 says check `RESEND_API_KEY`, 404 says the id is unknown, 429 and 503 get the learner's plain
+  sentences (Step 19 Modify: "Too many emails at once (429)...", "The server is busy right now (503). Try again later."), any other shows the server's `message`)
   and exits `1`; no connection (`httpx.ConnectError`) names the address tried (`not_running(url)`) and how to start the practice server, exit `2`.
   No traceback for any of them. (Lab Step 16)
 - **Send with a limit on how many at once.** `send` (without `--dry-run`) sends one email per subscriber with
@@ -483,8 +484,8 @@ Rules for the agent:
   the agent makes a branch, commits there, pushes, and opens a pull request that says what changed, why, and how it was
   tested (real output pasted). The learner reads *Files changed* on GitHub first; only she says when to merge. (Lab Step 19)
 - **The send leaves a record; `report` reads it.** The whole-plan `send` also writes `outbox/sent.json` (each email's id,
-  recipient and status). `mailroom report` reads it back through `SentRecord`, prints how many each group got and any
-  failures: exit 0 with "no failures", exit 1 when any failed, exit 2 (one sentence) when there is no `sent.json` yet. (Lab Step 19)
+  recipient and status; a failed one also its reason). `mailroom report` reads it back through `SentRecord`, prints how many
+  each group got, `total sent: N`, and each failure as `failed: <address>: <reason>`: exit 0 with "no failures", exit 1 when any failed, exit 2 (one sentence) when there is no `sent.json` yet. (Lab Step 19)
 - **Pass `Subscriber` and `Issue` objects around, never raw rows or raw text.** Only `csv_rows` knows the
   CSV column numbers; only `Issue` splits the issue text. (Lab Step 10)
 - Keep it simple: plain functions, lists, dicts and the classes above (plus `PlanEntry` in `plan.py`). No other classes or libraries until taught (`SentRecord` in `report.py` is the same kind of model; `pydantic`, `httpx` and `resend` are the only outside packages; `resend` is only used in `sdk_sending.py`).

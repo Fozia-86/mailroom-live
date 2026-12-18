@@ -46,12 +46,17 @@ def email_body(issue: Issue, to: str) -> dict[str, str]:
 
 
 def describe_refusal(status_code: int, answer: dict[str, str], email_id: str) -> str:
-    """Promise: one plain sentence for a 4xx answer. A 401 says the key was refused and what to check; a 404 says the id is unknown; any other refusal (e.g. a 422)
+    """Promise: one plain sentence for a refusal. A 401 says the key was refused and what to check; a 404 says the id is unknown;
+    a 429 says too many at once, a 503 says the server is busy (both: try again later); any other (e.g. a 422)
     shows the server's own message. A 4xx is never retried: sending the same request again gets the same answer."""
     if status_code == 401:  # the key was refused: say what to fix
         return "The key was refused (401). Check RESEND_API_KEY."
     if status_code == 404:
         return "No email with the id " + email_id + "."
+    if status_code == 429:  # the learner's sentence (Step 19 Modify)
+        return "Too many emails at once (429). Try again later, or send fewer with --at-once."
+    if status_code == 503:  # the learner's sentence (Step 19 Modify)
+        return "The server is busy right now (503). Try again later."
     return answer.get("message", "The server answered " + str(status_code) + ".")
 
 

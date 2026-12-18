@@ -21,7 +21,7 @@ from mailroom.issue import Issue
 from mailroom.checks import check_issue
 from mailroom.signups import SignupResult, check_signups, describe_problem
 from mailroom.plan import dry_run, check_plan, plan_entry
-from mailroom.report import SentRecord, sent_records, write_sent, read_sent, sent_per_group, failed_recipients
+from mailroom.report import SentRecord, sent_records, write_sent, read_sent, sent_per_group, total_sent, failure_lines
 from mailroom.bulk import send_plan, check_at_once
 from mailroom.retry import send_with_retry, idempotency_key
 from mailroom.sending import settings_from, is_localhost, is_practice_address, email_body, send_email, fetch_email
@@ -164,10 +164,11 @@ def main() -> None:
         sent_counts: dict[str, int] = sent_per_group(records, parse_subscribers(read_subscribers("data/subscribers.csv")))
         for group_name in sent_counts:
             print(group_name + ":", sent_counts[group_name])
-        failed: list[str] = failed_recipients(records)
+        print("total sent:", total_sent(records))
+        failed: list[str] = failure_lines(records)
         if failed:
-            for recipient in failed:
-                print("failed:", recipient)
+            for line in failed:
+                print("failed:", line)
             sys.exit(1)  # the report found failures
         print("no failures")
         sys.exit(0)

@@ -14,14 +14,16 @@ GROUPS: list[str] = ["tea-curious", "gift-buyers", "daily-drinkers"]  # the repo
 
 def sent_records(entries: list[dict[str, str]], results: list[dict[str, str]]) -> list[dict[str, str]]:
     """Promise: one record per email, in the plan's order: its id, its recipient ("to") and its status,
-    "sent" when the send gave no problem, otherwise "failed". results[n] belongs to entries[n]."""
+    "sent" when the send gave no problem, otherwise "failed" plus its "problem" (the reason, in plain words).
+    results[n] belongs to entries[n]."""
     records: list[dict[str, str]] = []
     n: int = 0
     while n < len(entries):
-        status: str = "sent"
+        record: dict[str, str] = {"id": results[n]["id"], "to": entries[n]["to"], "status": "sent"}
         if results[n]["problem"]:  # any problem text means this email did not go out
-            status = "failed"
-        records = records + [{"id": results[n]["id"], "to": entries[n]["to"], "status": status}]
+            record["status"] = "failed"
+            record["problem"] = results[n]["problem"]  # why, so the report can say it
+        records = records + [record]
         n += 1
     return records
 
@@ -39,6 +41,7 @@ class SentRecord(BaseModel):
     id: str
     to: str
     status: Literal["sent", "failed"]  # only these two exact values
+    problem: str = ""  # the reason a failed email did not go out; a sent one has none
 
 
 def read_sent(text: str) -> list[SentRecord]:
@@ -67,3 +70,13 @@ def sent_per_group(records: list[SentRecord], subscribers: list[Subscriber]) -> 
 def failed_recipients(records: list[SentRecord]) -> list[str]:
     """Promise: the recipients whose status is "failed", in file order; [] when there are none."""
     return [record.to for record in records if record.status == "failed"]
+
+
+def total_sent(records: list[SentRecord]) -> int:
+    """Promise: how many records have the status "sent"."""
+    return len([record for record in records if record.status == "sent"])
+
+
+def failure_lines(records: list[SentRecord]) -> list[str]:
+    """Promise: one line per failed email, in file order: "<address>: <reason>"; [] when there are none."""
+    return [record.to + ": " + record.problem for record in records if record.status == "failed"]
