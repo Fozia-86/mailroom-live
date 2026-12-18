@@ -17,6 +17,7 @@ from mailroom.issue import Issue
 from mailroom.signups import SignupResult, check_signups, describe_problem
 from mailroom.plan import dry_run, check_plan, plan_entry
 from mailroom.report import SentRecord, sent_records, write_sent, read_sent, sent_per_group, failed_recipients
+from mailroom.report import total_sent, failure_lines
 from mailroom.bulk import send_plan, check_at_once
 from mailroom.retry import send_with_retry, idempotency_key
 from mailroom.sending import send_email_async
@@ -745,7 +746,7 @@ def test_check_12_a_503_with_a_web_page_still_counts_as_503() -> None:
 
     result: dict[str, str] = send_through_fake_network(httpx.MockTransport(busy_page))
     assert result["status_code"] == "503", "the status code is read even when the body is not JSON"
-    assert result["problem"] == "The server answered 503."
+    assert result["problem"] == "The server is busy right now (503). Try again later."  # the learner changed this answer in Step 19 Modify
 
 
 # Step 19: the send also writes outbox/sent.json (each email's id, recipient and status), and `mailroom report`
@@ -775,3 +776,44 @@ def test_after_a_send_to_all_24_the_report_says_8_per_group_and_no_failures() ->
     records: list[SentRecord] = read_sent(read_subscribers("outbox/report-test/sent.json"))  # read back through the model
     assert sent_per_group(records, everyone) == {"tea-curious": 8, "gift-buyers": 8, "daily-drinkers": 8}
     assert failed_recipients(records) == [], "no failures"
+
+
+# Step 19 Modify (the learner's own change, a second pull request): the report also shows the total, and each failure
+# with its reason, in words a person can read. Her answers:
+# - all 24 sent: "total sent: 24" and "no failures"
+# - Tom fails with a 503: gift-buyers 7, "total sent: 23",
+#   "failed: tom.becker@example.com: The server is busy right now (503). Try again later."
+# - a 503 says "The server is busy right now (503). Try again later." (test_check_12's answer, changed by her)
+# - a 429 says "Too many emails at once (429). Try again later, or send fewer with --at-once."
+# (By hand: `uv run mailroom report` prints "total sent: N" after the groups, and "failed: <address>: <reason>".)
+def test_after_a_send_to_all_24_the_total_sent_is_24() -> None:
+    everyone: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
+    a_send_to_all_24(everyone)
+    records: list[SentRecord] = read_sent(read_subscribers("outbox/report-test/sent.json"))
+    assert total_sent(records) == 24
+    assert failure_lines(records) == [], "no failures"
+
+
+def test_when_tom_gets_a_503_the_report_shows_23_sent_and_his_reason() -> None:
+    everyone: list[Subscriber] = parse_subscribers(read_subscribers("data/subscribers.csv"))
+    issue: Issue = Issue(read_subscribers("issues/issue-01.md"))
+    entries: list[dict[str, str]] = [plan_entry(issue, subscriber, "2026-12-07") for subscriber in everyone]
+    results: list[dict[str, str]] = [
+        {"status_code": "200", "id": "fake-id-" + entry["to"], "problem": "", "log": ""} for entry in entries
+    ]
+    busy: str = "The server is busy right now (503). Try again later."
+    results[1] = {"status_code": "503", "id": "", "problem": busy, "log": ""}  # entries[1] is Tom, a gift-buyer
+    write_sent(sent_records(entries, results), "outbox/report-test-tom")
+    records: list[SentRecord] = read_sent(read_subscribers("outbox/report-test-tom/sent.json"))
+    assert sent_per_group(records, everyone) == {"tea-curious": 8, "gift-buyers": 7, "daily-drinkers": 8}
+    assert total_sent(records) == 23
+    assert failure_lines(records) == ["tom.becker@example.com: " + busy]
+
+
+def test_a_429_says_too_many_at_once_in_plain_words() -> None:
+    def too_many(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(429, text="")
+
+    result: dict[str, str] = send_through_fake_network(httpx.MockTransport(too_many))
+    assert result["status_code"] == "429"
+    assert result["problem"] == "Too many emails at once (429). Try again later, or send fewer with --at-once."
